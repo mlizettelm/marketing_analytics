@@ -1,0 +1,27 @@
+# Python virtual environment
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# macOS
+.DS_Store
+
+# Credentials
+.env
+credentials.json
+
+# Generated datasets
+data/facts/*
+data/tableau/*
+data/dimensions/*
+
+# Preserve directory structure
+!data/facts/.gitkeep
+!data/tableau/.gitkeep
+!data/dimensions/.gitkeep
