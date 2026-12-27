@@ -1,5 +1,26 @@
 # VERTEX Sports Tableau workbook draft
 
+## Native Tableau Public compatibility gate
+
+The reference workbook saved by Tableau Public 2026.3.3 uses internal
+document version 18.1 and feature flags, including SheetIdentifierTracking
+and WindowsPersistSimpleIdentifiers. Its data source was a published data
+source rather than a local CSV. The previous version-26.3 generated draft
+did not open in the installed application despite its XSD validation.
+
+Before regenerating the full draft, run this separate, non-destructive probe:
+
+    python -m src.tableau_compatibility
+
+Open dashboard/VERTEX_Compatibility_01.twbx in Tableau Public. It contains
+the original monthly actual CSV and a single worksheet with SUM(Impressions)
+by Channel across both years (2023 and 2024). Check the four totals against
+the terminal output; report any opening, connection or rendering error.
+No reference workbook fingerprints, personal data or remote connections
+are copied. The full draft and existing data remain unchanged. Native
+rendering and publication of this probe must be confirmed before the
+next compatibility stage.
+
 ## Generate locally
 
 After notebook 06 has generated the four CSV/Parquet pairs in data/tableau,
