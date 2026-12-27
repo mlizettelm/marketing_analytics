@@ -1,0 +1,29 @@
+{
+  "description": "Predefined synthetic business scenarios; factors are relative to frozen plan rates, not estimates of real platform behavior.",
+  "channel_factors": {
+    "Programmatic": {"spend":1.02,"cpm":1.22,"ctr":0.97,"cvr":0.95,"video_view_rate":0.98,"video_completion_rate":0.95,"interaction_rate":1.0,"organic_volume":1.0},
+    "Paid Search": {"spend":0.98,"cpm":0.95,"ctr":1.05,"cvr":1.10,"video_view_rate":1.0,"video_completion_rate":1.0,"interaction_rate":1.0,"organic_volume":1.0},
+    "Paid Social": {"spend":0.98,"cpm":0.99,"ctr":0.98,"cvr":0.85,"video_view_rate":1.08,"video_completion_rate":1.02,"interaction_rate":1.15,"organic_volume":1.0},
+    "Organic": {"spend":0.0,"cpm":1.0,"ctr":1.02,"cvr":1.02,"video_view_rate":1.04,"video_completion_rate":1.05,"interaction_rate":1.08,"organic_volume":1.10}
+  },
+  "region_factors": {
+    "North America":{"cpm":1.03,"cvr":1.04},
+    "Latin America":{"cpm":0.94,"ctr":1.06,"cvr":0.93},
+    "EMEA":{"cpm":1.02,"cvr":0.99},
+    "APAC":{"cpm":0.97,"ctr":1.03,"cvr":1.05}
+  },
+  "campaign_factors": {
+    "Performance Footwear Launch":{"cpm":1.12,"ctr":0.92},
+    "Summer Running":{"spend":1.04,"cvr":1.08},
+    "Black Friday & Cyber Monday":{"spend":1.07,"cvr":1.13},
+    "Holiday Gift Collection":{"spend":1.03,"cvr":1.06}
+  },
+  "monthly_factors": {
+    "Programmatic":{"1":{"cpm":1.08},"2":{"cpm":1.05},"8":{"cpm":0.96},"12":{"cpm":0.94}},
+    "Paid Search":{"1":{"cvr":0.96},"11":{"cvr":1.06},"12":{"cvr":1.04}},
+    "Paid Social":{"1":{"cvr":0.93},"2":{"cvr":0.94},"9":{"cvr":1.08},"12":{"cvr":1.10}},
+    "Organic":{"1":{"organic_volume":0.96},"12":{"organic_volume":1.05}}
+  },
+  "persistent_noise":0.06,
+  "daily_noise":0.08
+}

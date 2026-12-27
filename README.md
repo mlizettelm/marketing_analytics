@@ -79,3 +79,13 @@ then generates the daily Planned fact, monthly summary, and historical/target
 reconciliation Parquet files in `data/facts/`. See
 [planning methodology](docs/planning_methodology.md) for the rules and
 assumptions. The 2024 execution simulation is a subsequent release.
+
+## Release 04 — Marketing Execution 2024
+
+After generating the 2024 Planned fact, run
+`notebooks/04_marketing_execution.ipynb` or `python -m src.execution`.
+The generator uses predefined scenario factors and the frozen plan to create
+the 2024 Executed partition and monthly comparison summary under
+`data/facts/`. Both previous fact partitions remain unchanged.
+See [execution methodology](docs/execution_methodology.md) for assumptions
+and validation. Strategic measures and Tableau datasets are subsequent work.
