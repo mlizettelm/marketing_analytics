@@ -109,3 +109,21 @@ For planning before actuals exist, use `python -m src.business_planning --plan-o
 The three plan tables are alternate aggregation levels, not additive to one
 another. The campaign comparison is calculated from the frozen targets and
 unchanged actuals. See [business planning methodology](docs/business_planning.md).
+
+## Release 06 — Analytical Data Layer
+
+After notebooks 01–05, run `notebooks/06_analytical_layer.ipynb` or:
+
+```bash
+python -m src.analytical_layer
+python -m unittest discover -s tests -v
+```
+
+The release builds one reusable monthly execution mart, two strategic
+period tables and a campaign-lifetime diagnostic under `data/tableau/`,
+each in compressed Parquet and CSV for Tableau consumption. Read the
+[analytical layer and Tableau contract](docs/analytical_layer.md) for KPI
+definitions, full-month YoY filters, target grain, score calculations and
+the ten agreed views. The Executive Summary keeps all three breakdowns.
+No dashboard workbook has been built yet. Previous daily facts and official
+plans are unchanged.

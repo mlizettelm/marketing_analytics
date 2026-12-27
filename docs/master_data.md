@@ -107,9 +107,10 @@ the leap-day policy when implementing date comparisons.
 Primary and secondary KPI achievement weights are 70/30. For MAX metrics
 score actual/target; for MIN metrics score target/actual; cap scores at 1
 before aggregation. Missing/nonapplicable targets are not zero scores.
-A channel score aggregates comparable campaign/segment objective groups
-with documented weights; the global index uses the approved channel weights
-and reports coverage if any channel score is unavailable. Green >= 100%,
+A channel score now uses the approved channel-level objective pair and
+monthly business-plan totals rather than fabricated campaign/segment targets.
+The global index uses the approved channel weights and reports coverage if
+any channel score is unavailable. See [analytical layer](analytical_layer.md). Green >= 100%,
 amber >= 90% and below 100%, red below 90%. Budget utilization is a separate
 measure, not a generic higher-is-better metric. A critical channel alert
 should remain visible even if the weighted global score is healthy.

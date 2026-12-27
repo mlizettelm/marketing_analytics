@@ -1,0 +1,5 @@
+channel,primary_kpi,primary_direction,secondary_kpi,secondary_direction
+Programmatic,Impressions,MAX,CPM,MIN
+Paid Search,Conversions,MAX,CPA,MIN
+Paid Social,Interactions,MAX,Social Engagement Rate,MAX
+Organic,Clicks,MAX,CVR,MAX
