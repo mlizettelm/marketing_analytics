@@ -1,6 +1,6 @@
 # Marketing Execution 2024
 
-This release simulates daily actual delivery using the frozen Planned fact,
+This release simulates daily actual delivery using the frozen technical simulation allocation,
 without altering its budget or targets. Its output has exactly the same
 grain and metric schema as the historical Executed 2023 partition.
 
@@ -51,8 +51,8 @@ Generated files under data/facts (ignored by Git):
   Planned vs Executed, including integer-cent budget/spend and additive
   base measures. It is not a separate fact process.
 
-The historical and planned partitions remain separate and unchanged.
-No strategic index, status labels or final Tableau data model are materialized
-in this release. These are calculated downstream from filtered comparable
+The historical fact and technical allocation remain separate and unchanged.
+Campaign objective scores are derived in [business planning](business_planning.md).
+The strategic channel index and final Tableau model remain downstream work. These are calculated downstream from filtered comparable
 aggregates, not randomly generated outcomes. In particular conversion
 achievement is not a channel score when campaign objectives differ.

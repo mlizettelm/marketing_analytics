@@ -2,14 +2,15 @@
 
 ## Scope and grain
 
-The future constellation contains two facts: Executed (2023–2024) and Planned
-(2024). Each analytical fact row represents a day and a valid execution slice:
-channel/subchannel, reporting source, commercial campaign, ad set, market,
-format and device. The execution catalog fixes those seven dimension keys and
-an active date interval. Daily facts will use (date_id, execution_id) or the
-equivalent eight dimension keys as unique identifiers. Monthly planning will
-be allocated down to the daily grain before direct comparisons; a monthly
-budget must never be repeated on every daily row.
+The constellation contains daily Executed facts (2023–2024) and three
+business-grain planning tables for 2024: annual corporate, monthly channel,
+and campaign lifetime. Each executed row represents a day and valid execution
+slice (channel/subchannel, source, campaign, ad set, market, format and device).
+The execution catalog fixes seven dimension keys and an active date interval;
+(date_id, execution_id) is unique. A separate daily technical allocation is
+retained for simulation only. Aggregate actuals to the business plan grain
+before comparison; never repeat a monthly or campaign target on daily rows.
+See [business planning](business_planning.md).
 
 | Dimension | Grain | Primary key |
 |---|---|---|

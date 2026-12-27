@@ -241,6 +241,18 @@ def verify_plan_file(path, config, execution, target_table, expected_rows):
     return summary
 
 
+def resolve_simulation_plan(root=ROOT, year=2024):
+    """Prefer the canonical technical allocation; accept the legacy file."""
+    folder = Path(root)/"data"/"facts"
+    canonical = folder/f"simulation_plan_{year}.parquet"
+    legacy = folder/f"fact_marketing_planned_{year}.parquet"
+    if canonical.exists():
+        return canonical
+    if legacy.exists():
+        return legacy
+    raise FileNotFoundError("Run notebook 03 before using simulation parameters.")
+
+
 def run(root=ROOT):
     config,dims,execution,assumptions = load_inputs(root)
     year = config["strategy"]["simulation"]["planning_year"]
@@ -248,7 +260,7 @@ def run(root=ROOT):
     baseline, targets = reconcile_targets(historical, config)
     mapped = map_historical_executions(historical, execution, dims, config)
     folder = Path(root)/"data"/"facts"
-    path = folder/f"fact_marketing_planned_{year}.parquet"
+    path = folder/f"simulation_plan_{year}.parquet"
     temp = path.with_suffix(".tmp")
     writer = None
     rows = 0

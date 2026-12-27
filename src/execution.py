@@ -9,7 +9,7 @@ import pyarrow.parquet as pq
 
 from .dimensions import ROOT, CHANNELS
 from .historical import FACT_KEYS, METRICS, load_inputs, monthly_summary, kpi_summary, to_arrow
-from .planning import TARGETS, BASE
+from .planning import TARGETS, BASE, resolve_simulation_plan
 from .simulation import _nullable
 from .validation import budget_preview, require
 
@@ -216,7 +216,7 @@ def run(root=ROOT):
     scenarios=load_scenarios(root)
     year=config["strategy"]["simulation"]["planning_year"]
     folder=Path(root)/"data"/"facts"
-    plan_path=folder/f"fact_marketing_planned_{year}.parquet"
+    plan_path=resolve_simulation_plan(root,year)
     if not plan_path.exists():
         raise FileNotFoundError("Run notebook 03 before simulating actuals.")
     path=folder/f"fact_marketing_executed_{year}.parquet"

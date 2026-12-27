@@ -16,8 +16,7 @@ The intended deliverables are ten distinct dashboard views: Marketing Insights,
 Executive Summary, Channel Performance, Channel Segments & Trends, Paid Ads x
 Google Analytics (simplified), Paid Search, Paid Social, Search Engine
 Optimization (simplified), Organic Social, and Programmatic. eCommerce is
-outside the current scope. Dashboard development and fact generation are
-subsequent releases, not part of this commit.
+outside the current scope. Dashboard development remains a subsequent release.
 
 ### Quick start (macOS / Python 3.12)
 
@@ -75,17 +74,38 @@ Planning and execution for 2024 remain subsequent releases.
 After generating the 2023 historical facts, run
 `notebooks/03_marketing_planning.ipynb` or `python -m src.planning`.
 The program reconciles six global growth targets and exact monthly budgets,
-then generates the daily Planned fact, monthly summary, and historical/target
+then generates the daily technical simulation allocation, monthly summary, and historical/target
 reconciliation Parquet files in `data/facts/`. See
 [planning methodology](docs/planning_methodology.md) for the rules and
 assumptions. The 2024 execution simulation is a subsequent release.
 
 ## Release 04 — Marketing Execution 2024
 
-After generating the 2024 Planned fact, run
+After generating the frozen 2024 simulation allocation, run
 `notebooks/04_marketing_execution.ipynb` or `python -m src.execution`.
 The generator uses predefined scenario factors and the frozen plan to create
 the 2024 Executed partition and monthly comparison summary under
-`data/facts/`. Both previous fact partitions remain unchanged.
+`data/facts/`. The historical fact and the frozen allocation remain unchanged.
 See [execution methodology](docs/execution_methodology.md) for assumptions
 and validation. Strategic measures and Tableau datasets are subsequent work.
+
+## Release 05 — Business Planning Grain & Campaign Evaluation
+
+The official plan is now represented by three separate, reconciled Parquet
+tables: annual corporate targets (1 row), monthly channel targets (48 rows),
+and campaign-lifetime targets (18 rows). The daily allocation is retained
+only as a technical input for reproducible simulation, not as a business fact.
+
+If releases 01–04 have already been generated, simply run:
+
+```bash
+python -m src.business_planning
+python -m unittest discover -s tests -v
+```
+
+Or run `notebooks/05_business_planning.ipynb`. The legacy daily allocation
+filename is automatically supported; no regeneration is needed.
+For planning before actuals exist, use `python -m src.business_planning --plan-only`.
+The three plan tables are alternate aggregation levels, not additive to one
+another. The campaign comparison is calculated from the frozen targets and
+unchanged actuals. See [business planning methodology](docs/business_planning.md).

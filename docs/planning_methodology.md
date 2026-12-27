@@ -1,6 +1,6 @@
 # Marketing Planning 2024
 
-This release creates the Planned fact partition using the validated 2023
+This release creates the technical simulation allocation using the validated 2023
 Executed fact, approved strategy and master data. It never uses simulated
 2024 actual results to set targets.
 
@@ -47,7 +47,7 @@ null when inapplicable. This is a synthetic planning model, not a forecast.
 Run notebooks 01 and 02 first, then notebook 03 or python -m src.planning.
 Files generated under data/facts (not tracked by Git):
 
-- fact_marketing_planned_2024.parquet: daily plan, date_id + execution_id
+- simulation_plan_2024.parquet: daily technical allocation, date_id + execution_id
   unique, all seven dimension keys, exact decimal budget and six additive
   target counts.
 - planned_summary_2024.parquet: monthly/channel aggregate for inspection.
@@ -60,6 +60,7 @@ reconcile stored budget and all six targets before replacing the output.
 
 Derive CTR, CVR, CPM, CPC, CPA and video completion or engagement rates
 from summed numerators and denominators. Cost metrics use paid activity
-only and are not applicable for Organic. The next release will simulate
-2024 actuals independently against this frozen plan; semaphores and the
-Marketing Performance Index will be implemented later.
+only and are not applicable for Organic. Execution uses this frozen allocation. Official business targets are rolled up
+without referencing actuals; see [business planning](business_planning.md).
+The legacy filename fact_marketing_planned_2024.parquet is supported for
+existing local installations.
