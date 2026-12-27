@@ -20,7 +20,8 @@ replaces them; save any manually edited Tableau workbook with a different name.
 
 ## Open and validate on macOS
 
-Use a recent installation of Tableau Desktop Public Edition or Tableau Desktop.
+Use Tableau Desktop 2026.3 or newer (format 26.3). The target installation is
+Tableau Desktop 2026.3.3 for macOS on Apple Silicon.
 Open the generated .twbx locally. Do not publish the assessment to Tableau
 Public before choosing to share it: published workbooks/data are public.
 
@@ -35,20 +36,35 @@ generator can be corrected; the original datasets are unchanged.
 
 ### Regenerate after Desktop error D2E8DA72
 
-The generator fixes the reported XML errors: required source-build metadata,
-unsupported Attr derivation, unsupported worksheet/dashboard simple-id elements,
-and dashboard child ordering (including device layouts). Navigation window
-identifiers are retained. To rebuild from an updated checkout, run from the
-repository root with the existing Python environment activated:
+The generator targets Tableau 2026.3 using the official workbook XSD and
+the version-based document manifest. It generates required worksheet/dashboard
+identifiers, the current manual-sort syntax, and a named Desktop device layout
+with the same size and zones as the default canvas. Earlier workbook versions
+used a different grammar; they should not be mixed with version 26.3.
+
+To rebuild from an updated checkout, run from the repository root with the
+existing Python environment activated:
 
     git pull origin main
     python -m src.tableau_workbook
 
 Alternatively, restart the notebook 07 kernel and run all cells. Notebooks
 01–06 need not be rerun if their generated data remains present.
-The new report field reported_desktop_schema_checks must read "passed".
-This covers the reported parser errors only; it is not a full Tableau schema
-or native rendering validation.
+The report field reported_desktop_schema_checks must read "passed".
+This covers targeted regression checks. During development, the generated
+packaged TWB was also validated against the official 2026.3.0 XSD, using
+local namespace definitions for the two imports without schema locations.
+The XSD checks structure rather than native rendering or semantic behavior.
+
+Optional reproducible XSD validation (download the official XSD linked below
+to a local path; install lxml only if it is not already installed):
+
+    python -m pip install lxml
+    python -m src.validate_tableau_xsd dashboard/VERTEX_Sports_Marketing_Analytics.twbx /path/to/twb_2026.3.0.xsd
+
+Official schema and versioning documentation:
+https://github.com/tableau/tableau-document-schemas
+https://github.com/tableau/tableau-document-schemas/blob/main/schemas/2026_3/twb_2026.3.0.xsd
 
 ## Review sequence
 

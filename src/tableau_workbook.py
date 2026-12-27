@@ -20,9 +20,9 @@ from .analytical_layer import DIRECT, RATIOS
 from .dimensions import ROOT
 from .validation import require
 
-VERSION = "18.1"
-# Tableau 2024.2-compatible document build marker, not a claim of a native save.
-SOURCE_BUILD = "2024.2.0 (20242.24.0426.0923)"
+VERSION = "26.3"
+# Tableau documents recommend this placeholder for directly authored TWBs.
+SOURCE_BUILD = "0.0.0 (0000.0.0.0)"
 USER_NS = "http://www.tableausoftware.com/xml/user"
 ET.register_namespace("user", USER_NS)
 DATASETS = {
@@ -172,9 +172,8 @@ class Workbook:
         self.root=ET.Element("workbook",{"original-version":VERSION,"version":VERSION,
                                          "source-platform":"mac","source-build":SOURCE_BUILD})
         manifest=el(self.root,"document-format-change-manifest")
-        for tag in ("BasicButtonObject","BasicButtonObjectTextSupport","WindowsPersistSimpleIdentifiers",
-                    "WorksheetBackgroundTransparency","ZoneBackgroundTransparency"):
-            el(manifest,tag)
+        # Use the official version-based manifest, not legacy feature flags.
+        el(manifest,"ManifestByVersion")
         prefs=el(self.root,"preferences")
         el(prefs,"preference",name="ui.encoding.shelf.height",value=24)
         sources=el(self.root,"datasources")
@@ -335,7 +334,7 @@ class Workbook:
             f=el(view,"filter",column=mn);f.set("class","categorical")
             union=el(f,"groupfilter",function="union",**{f"{{{USER_NS}}}op":"manual"})
             for m in measure_refs: el(union,"groupfilter",function="member",level="[:Measure Names]",member=literal(m))
-            sort_node=el(view,"sort",column=mn,direction="ASC");sort_node.set("class","manual")
+            sort_node=el(view,"manual-sort",column=mn,direction="ASC")
             dictionary=el(sort_node,"dictionary")
             for m in measure_refs: txt(dictionary,"bucket",literal(m))
             filter_cols.append(mn)
@@ -380,6 +379,7 @@ class Workbook:
             return "(" + refs[0] + " / " + shelf(refs[1:]) + ")"
         txt(table,"rows",shelf(row_refs))
         txt(table,"cols",col_ref)
+        el(sheet,"simple-id",uuid=uid("worksheet/"+name))
         win=el(self.windows,"window",name=name,hidden="true")
         win.set("class","worksheet")
         cards=el(win,"cards")
@@ -473,8 +473,9 @@ class Workbook:
         else:
             self.text_zone(d,LEFT+269,104,CONTENT-269,42,
                            "Official objectives · Full-channel scope · Complete months only",size=11,color=MUTED)
-        # Device layout container is required by the desktop dashboard schema.
+        # Finalize the desktop device layout after all worksheet zones are added.
         el(dash,"devicelayouts")
+        el(dash,"simple-id",uuid=uid("dashboard/"+d))
         win=el(self.windows,"window",name=d);win.set("class","dashboard")
         if d==VIEWS[0]: win.set("maximized","true")
         viewpoints=el(win,"viewpoints")
@@ -632,6 +633,12 @@ class Workbook:
                                  ("secondary_actual","Min"),("campaign_score","Min")],
                        filters=[("selected_lifetime",True)],parameter_names=["Start Month","End Month"],mark="Text",fit="fit-width")
         for info in self.dash_info.values():
+            dash=info["dashboard"]
+            # Preserve the exact desktop canvas and all its zone identifiers.
+            # Device layouts reuse IDs from the corresponding default zones.
+            device=el(dash.find("devicelayouts"),"devicelayout",name="Desktop")
+            device.append(copy.deepcopy(dash.find("size")))
+            device.append(copy.deepcopy(info["zones"]))
             dep=info["param_dep"]
             dep[:]=[copy.deepcopy(self.params[p]) for p in self.params if p in info["parameters"]]
         # Order dashboard windows first, ensuring the landing page is accessible.
@@ -642,37 +649,58 @@ class Workbook:
 
 
 def validate_reported_schema(root):
-    """Regression checks for the specific desktop D2E8DA72 parser errors.
+    """Targeted regression checks for the Tableau 2026.3 XML dialect.
 
-    This is not Tableau's full schema validator. It follows the exact
-    element sequences/types reported by Desktop while retaining UUIDs on
-    window elements only (navigation button targets).
+    These checks complement, but do not replace, the official XSD and
+    native Tableau semantic/rendering checks.
     """
+    require(root.get("version")==VERSION and root.get("original-version")==VERSION,
+            "Workbook version must match the 2026.3 format")
     require(bool(root.get("source-build")), "Missing required source-build")
+    manifest=root.find("document-format-change-manifest")
+    require(manifest is not None and [c.tag for c in manifest]==["ManifestByVersion"],
+            "Expected the version-based document manifest")
     for inst in root.findall(".//column-instance"):
         require(inst.get("derivation") in {"None","User","Sum","Avg","Min","Max"},
                 "Unsupported column-instance derivation")
     for sheet in root.findall("./worksheets/worksheet"):
-        tags = [c.tag for c in sheet]
-        require(tags in (["table"], ["layout-options", "table"],
-                         ["repository-location","table"]),
-                "Invalid worksheet child order or unsupported element (e.g. simple-id)")
+        tags=[c.tag for c in sheet]
+        require(tags in (["table","simple-id"], ["layout-options","table","simple-id"],
+                         ["repository-location","table","simple-id"]),
+                "Invalid worksheet child order or missing identifier")
+        require(bool(sheet.find("simple-id").get("uuid")), "Missing worksheet UUID")
+        require(sheet.find(".//sort") is None,"Legacy sort element is not valid in 26.3")
     for dashboard in root.findall("./dashboards/dashboard"):
-        tags = [c.tag for c in dashboard]
+        tags=[c.tag for c in dashboard]
         if tags and tags[0] in ("layout-options","repository-location"):
-            tags = tags[1:]
-        require(tags and tags[0] == "style", "Dashboard style must precede data sources")
-        tags = tags[1:]
-        if tags and tags[0] == "size":
-            tags = tags[1:]
-        require(tags and tags[0] == "datasources", "Dashboard missing datasource declarations")
-        tags = tags[1:]
-        while tags and tags[0] == "datasource-dependencies":
-            tags = tags[1:]
-        require(tags == ["zones","devicelayouts"],
-                "Invalid dashboard child order or missing device layouts")
+            tags=tags[1:]
+        require(tags and tags[0]=="style","Dashboard style must precede data sources")
+        tags=tags[1:]
+        if tags and tags[0]=="size":
+            tags=tags[1:]
+        require(tags and tags[0]=="datasources","Dashboard missing datasource declarations")
+        tags=tags[1:]
+        while tags and tags[0]=="datasource-dependencies":
+            tags=tags[1:]
+        require(tags==["zones","devicelayouts","simple-id"],
+                "Invalid dashboard child order or missing device layouts/identifier")
+        layouts=dashboard.find("devicelayouts")
+        require(len(layouts)==1 and layouts[0].tag=="devicelayout"
+                and layouts[0].get("name")=="Desktop","Missing valid desktop device layout")
+        device=layouts[0]
+        require([c.tag for c in device]==["size","zones"],"Incomplete desktop device layout")
+        for tag in ("size","zones"):
+            require(_same_xml(device.find(tag),dashboard.find(tag)),
+                    "Desktop device layout does not match the default canvas")
+        require(bool(dashboard.find("simple-id").get("uuid")),"Missing dashboard UUID")
     for window in root.findall("./windows/window"):
         require(window.find("simple-id") is not None, "Missing navigation window identifier")
+
+
+def _same_xml(a,b):
+    """Compare an XML subtree without indentation whitespace."""
+    return (a.tag==b.tag and a.attrib==b.attrib and (a.text or "").strip()==(b.text or "").strip()
+            and len(a)==len(b) and all(_same_xml(x,y) for x,y in zip(a,b)))
 
 
 def validate_workbook(xml,frames):
@@ -702,7 +730,7 @@ def validate_workbook(xml,frames):
     seen=set()
     for d in dashboards.values():
         view_names={v.get("name") for v in windows[d.get("name")].findall("./viewpoints/viewpoint")}
-        zone_names={z.get("name") for z in d.findall(".//zone") if z.get("name")}
+        zone_names={z.get("name") for z in d.findall("./zones//zone") if z.get("name")}
         require(view_names==zone_names,"Dashboard viewpoint mismatch")
         content=[z for z in d.findall("./zones/zone") if z.get("type-v2") not in ("layout-basic","empty")
                  and int(z.get("x"))>=round(LEFT/W*100000)]
@@ -712,7 +740,7 @@ def validate_workbook(xml,frames):
                 bx,by,bw,bh=map(int,[b.get(k) for k in ("x","y","w","h")])
                 require(min(ax+aw,bx+bw)-max(ax,bx)<=2 or min(ay+ah,by+bh)-max(ay,by)<=2,
                         f"Overlapping content zones: {d.get('name')} {a.get('id')} {b.get('id')}")
-        for z in d.findall(".//zone"):
+        for z in d.findall("./zones//zone"):
             i=z.get("id");require(i not in seen,"Duplicate zone ID");seen.add(i)
             x,y,w,h=map(int,[z.get("x"),z.get("y"),z.get("w"),z.get("h")])
             require(min(x,y,w,h)>=0 and x+w<=100002 and y+h<=100002,"Zone outside dashboard")
@@ -741,7 +769,7 @@ def validate_workbook(xml,frames):
         if name.startswith(("Marketing Insights /","Channel Performance /")):
             require(any("selected strategy period" in c.get("caption","").lower() for c in source_dep.findall("column")),"Strategy scope missing")
     executive=dashboards["Executive Summary"]
-    used={z.get("name") for z in executive.findall(".//zone") if z.get("name")}
+    used={z.get("name") for z in executive.findall("./zones//zone") if z.get("name")}
     for table in ("Channel Performance","Data Source Performance","Campaign Performance"):
         require("Executive Summary / "+table in used,"Missing required executive breakdown")
     require(sum("/ KPI " in s for s in used)==8,"Wrong executive KPI count")

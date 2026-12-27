@@ -44,7 +44,7 @@ class WorkbookTests(unittest.TestCase):
 
     def test_executive_contains_three_tables(self):
         d=next(d for d in self.root.findall("./dashboards/dashboard") if d.get("name")=="Executive Summary")
-        names=[z.get("name") for z in d.findall(".//zone") if z.get("name")]
+        names=[z.get("name") for z in d.findall("./zones//zone") if z.get("name")]
         self.assertEqual(sum("/ KPI " in n for n in names),8)
         for name in ("Channel Performance","Data Source Performance","Campaign Performance"):
             self.assertIn("Executive Summary / "+name,names)
@@ -59,11 +59,16 @@ class WorkbookTests(unittest.TestCase):
     def test_desktop_schema_regression(self):
         self.assertEqual(validate_workbook(self.xml,self.frames)["reported_desktop_schema_checks"],"passed")
         self.assertTrue(self.root.get("source-build"))
+        self.assertEqual(self.root.get("version"),"26.3")
+        self.assertIsNotNone(self.root.find("./document-format-change-manifest/ManifestByVersion"))
         for dashboard in self.root.findall("./dashboards/dashboard"):
             self.assertEqual(dashboard[0].tag,"style")
-            self.assertEqual(dashboard[-1].tag,"devicelayouts")
-        self.assertFalse(self.root.findall("./worksheets/worksheet/simple-id"))
-        self.assertFalse(self.root.findall("./dashboards/dashboard/simple-id"))
+            self.assertEqual(dashboard[-1].tag,"simple-id")
+            self.assertEqual(dashboard.find("./devicelayouts/devicelayout").get("name"),"Desktop")
+        self.assertEqual(len(self.root.findall("./worksheets/worksheet/simple-id")),75)
+        self.assertEqual(len(self.root.findall("./dashboards/dashboard/simple-id")),10)
+        self.assertFalse(self.root.findall(".//sort"))
+        self.assertTrue(self.root.findall(".//manual-sort"))
 
     def test_reported_desktop_errors_detected(self):
         def missing_build(root):
@@ -88,8 +93,22 @@ class WorkbookTests(unittest.TestCase):
             dash=root.find("./dashboards/dashboard")
             dash.remove(dash.find("devicelayouts"))
 
+        def empty_device_layouts(root):
+            root.find("./dashboards/dashboard/devicelayouts").clear()
+
+        def invalid_device_name(root):
+            root.find("./dashboards/dashboard/devicelayouts/devicelayout").set("name","Unknown")
+
+        def missing_device_zones(root):
+            device=root.find("./dashboards/dashboard/devicelayouts/devicelayout")
+            device.remove(device.find("zones"))
+
+        def legacy_sort(root):
+            root.find(".//manual-sort").tag="sort"
+
         for mutation in (missing_build,invalid_derivation,worksheet_id,dashboard_id,
-                         misplaced_style,missing_device_layouts):
+                         misplaced_style,missing_device_layouts,empty_device_layouts,
+                         invalid_device_name,missing_device_zones,legacy_sort):
             with self.subTest(mutation=mutation.__name__):
                 root=ET.fromstring(self.xml)
                 mutation(root)
