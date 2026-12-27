@@ -45,6 +45,27 @@ Do not commit native reference or generated .twbx files. This stage uses
 the reference's extract; automatic creation of all four extracts is a
 separate next step after a successful native test.
 
+## Stage 3 — Executive Summary
+
+After successful native opening of stage 2, reuse the same verified native
+reference extract for the Executive Summary:
+
+    python -m src.tableau_executive_probe dashboard/VERTEX_Test_Extract.twbx
+
+Open dashboard/VERTEX_Compatibility_03_Executive.twbx in Tableau Public.
+This compatibility version includes eight KPI cards, a monthly channel
+trend, the three separate performance tables, and period/channel/source/
+campaign/region/ad set controls. The default period is January–December.
+Expected values for 2024: spend $187,414,116.26, CPM $10.53, CTR 1.2405%,
+CPC $1.05, video views 2,399,457,813, impressions 20,647,393,236,
+conversions 11,420,334, CVR 4.4587%. Compare against the terminal report;
+test parameter controls and the 2023 comparisons before adding more views.
+The template's Hyper data is copied without changes; the Python checks
+do not validate native calculation execution or formatting. Navigation and
+phone-specific presentation are deferred until the complete workbook.
+Only the Executive Summary is generated in this stage; the earlier
+ten-view draft is not overwritten.
+
 ## Generate locally
 
 After notebook 06 has generated the four CSV/Parquet pairs in data/tableau,
