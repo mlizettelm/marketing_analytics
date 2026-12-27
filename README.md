@@ -69,3 +69,13 @@ to `data/facts/` as compressed Parquet. See
 [historical generation methodology](docs/historical_generation.md) for
 allocation, metric applicability, synthetic assumptions and storage details.
 Planning and execution for 2024 remain subsequent releases.
+
+## Release 03 — Marketing Planning 2024
+
+After generating the 2023 historical facts, run
+`notebooks/03_marketing_planning.ipynb` or `python -m src.planning`.
+The program reconciles six global growth targets and exact monthly budgets,
+then generates the daily Planned fact, monthly summary, and historical/target
+reconciliation Parquet files in `data/facts/`. See
+[planning methodology](docs/planning_methodology.md) for the rules and
+assumptions. The 2024 execution simulation is a subsequent release.
