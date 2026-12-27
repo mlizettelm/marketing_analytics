@@ -1,0 +1,10 @@
+{
+  "company": {"name": "VERTEX Sports", "industry": "Sporting Goods", "business_model": "B2C", "currency": "USD"},
+  "product_categories": ["Running", "Training & Fitness", "Sportswear", "Outdoor", "Sports Accessories"],
+  "simulation": {"historical_year": 2023, "planning_year": 2024, "random_seed": 42, "campaigns_per_year": 18},
+  "budget": {"historical_spend": 176150000, "annual_growth": 0.05, "planned_budget": 184957500, "evergreen_allocation": 0.35, "seasonal_allocation": 0.65},
+  "growth_targets": {"impressions": 0.10, "clicks": 0.12, "conversions": 0.15, "video_views": 0.12, "video_completions": 0.18, "interactions": 0.15},
+  "regional_allocation": {"North America": 0.40, "Latin America": 0.10, "EMEA": 0.30, "APAC": 0.20},
+  "strategic_weights": {"Programmatic": 0.25, "Paid Search": 0.35, "Paid Social": 0.25, "Organic": 0.15},
+  "performance_evaluation": {"primary_kpi_weight": 0.70, "secondary_kpi_weight": 0.30, "success_threshold": 1.00, "warning_threshold": 0.90, "achievement_cap": 1.00}
+}

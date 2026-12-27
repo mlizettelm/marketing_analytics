@@ -1,0 +1,19 @@
+family_id,campaign_family,objective,product_category,campaign_type,start_month,end_month,budget_weight,Programmatic,Paid Search,Paid Social,Organic,organic_scope
+1,Global Brand Awareness,Brand Awareness,Sportswear,Evergreen,1,12,0.12,1,0,1,0,
+2,Always-On Search,Traffic Acquisition,Running,Evergreen,1,12,0.10,0,1,0,0,
+3,Performance & Sales,Sales Conversion,Training & Fitness,Evergreen,1,12,0.08,0,1,1,0,
+4,Customer Loyalty,Customer Retention,Sports Accessories,Evergreen,1,12,0.05,0,1,1,0,
+5,Organic Search Growth,Organic Visibility,Running,Evergreen,1,12,0,0,0,0,1,Search
+6,Sports Community,Social Engagement,Sportswear,Evergreen,1,12,0,0,0,0,1,Social
+7,New Year Fitness,Sales Conversion,Training & Fitness,Seasonal,1,2,0.05,1,1,1,1,Both
+8,Spring Running,Traffic Acquisition,Running,Seasonal,2,4,0.05,1,1,1,1,Both
+9,Outdoor Adventure,Brand Awareness,Outdoor,Seasonal,3,5,0.06,1,0,1,1,Both
+10,Performance Footwear Launch,Brand Awareness,Running,Seasonal,4,6,0.05,1,1,1,1,Both
+11,Summer Running,Sales Conversion,Running,Seasonal,5,8,0.07,1,1,1,1,Both
+12,Summer Sportswear,Social Engagement,Sportswear,Seasonal,6,8,0.05,1,0,1,1,Social
+13,Global Sports Celebration,Video Engagement,Sportswear,Seasonal,7,8,0.06,1,0,1,1,Social
+14,Back to Training,Sales Conversion,Training & Fitness,Seasonal,8,9,0.04,1,1,1,1,Both
+15,Autumn Outdoor,Traffic Acquisition,Outdoor,Seasonal,9,11,0.07,1,1,1,1,Both
+16,Black Friday & Cyber Monday,Sales Conversion,Sports Accessories,Seasonal,11,12,0.06,1,1,1,1,Both
+17,Holiday Gift Collection,Sales Conversion,Sports Accessories,Seasonal,11,12,0.05,1,1,1,1,Both
+18,Year-End Loyalty,Customer Retention,Sportswear,Seasonal,12,12,0.04,0,1,1,1,Both

@@ -1,0 +1,54 @@
+# VERTEX Sports — Marketing Analytics
+
+Synthetic cross-channel marketing analytics for a fictional sporting-goods company.
+The project is a technical assessment prototype; none of the generated records
+represent Nike, Improvado customers, or actual advertising performance.
+
+## Release 01 — Master Data & Strategy Configuration
+
+The approved strategy covers 2023 historical estimates and 2024 planning and
+execution. The 2024 advertising budget is USD 184,957,500 (+5% versus the
+estimated 2023 spend of USD 176,150,000). The historical monthly figures were
+visually estimated from the assessment reference; the first-quarter estimates
+do not exactly match its KPI card. They are not extracted transaction data.
+
+The intended deliverables are ten distinct dashboard views: Marketing Insights,
+Executive Summary, Channel Performance, Channel Segments & Trends, Paid Ads x
+Google Analytics (simplified), Paid Search, Paid Social, Search Engine
+Optimization (simplified), Organic Social, and Programmatic. eCommerce is
+outside the current scope. Dashboard development and fact generation are
+subsequent releases, not part of this commit.
+
+### Quick start (macOS / Python 3.12)
+
+From the repository root:
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests -v
+python -m src.master_data
+```
+
+Alternatively open `notebooks/01_master_data.ipynb` in VS Code, select the
+project's virtual environment as its kernel, and run all cells. The notebook
+calls the same functions as the CLI, so either entry point is sufficient.
+
+Both produce nine dimensions and a valid execution catalog in
+`data/dimensions/` as CSV and Parquet. Generated outputs are intentionally
+ignored by Git, as are virtual environments. No credentials are needed.
+
+### Repository structure
+
+- `config/`: approved strategy, 2023 reference budget, campaign matrix,
+  provisional performance and growth profiles, execution compatibility rules.
+- `src/`: master data generation and validation.
+- `notebooks/`: reproducible guided analysis.
+- `tests/`: positive and negative checks.
+- `docs/`: data model, budget and evaluation decisions.
+- `data/dimensions/`: reproducible generated catalogs (not committed).
+- `data/facts/`, `data/tableau/`, `dashboard/`: later releases.
+
+See [the model and methodology](docs/master_data.md) for the grain, business
+rules, known limitations and reconciliation strategy.

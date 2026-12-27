@@ -1,0 +1,27 @@
+{
+  "description": "Synthetic delivery rules. Source names represent non-overlapping reporting partitions, not independent copies of the same events.",
+  "placements": [
+    {"subchannel":"Programmatic Display","source":"Amazon Ad Server","formats":["Display Banner","Image"],"devices":["Desktop","Mobile","Tablet"]},
+    {"subchannel":"Programmatic Display","source":"StackAdapt","formats":["Display Banner","Native"],"devices":["Desktop","Mobile","Tablet"]},
+    {"subchannel":"Programmatic Display","source":"Google Display & Video 360","formats":["Display Banner","Image"],"devices":["Desktop","Mobile","Tablet"]},
+    {"subchannel":"Programmatic Video","source":"StackAdapt","formats":["Video"],"devices":["Desktop","Mobile","Tablet","Connected TV"]},
+    {"subchannel":"Programmatic Video","source":"Google Display & Video 360","formats":["Video"],"devices":["Desktop","Mobile","Tablet","Connected TV"]},
+    {"subchannel":"Paid Search","source":"Microsoft Advertising","formats":["Text","Shopping Ad"],"devices":["Desktop","Mobile","Tablet"]},
+    {"subchannel":"Paid Search","source":"Google Search Ads 360","formats":["Text","Shopping Ad"],"devices":["Desktop","Mobile","Tablet"]},
+    {"subchannel":"Paid Social","source":"Facebook Ads","formats":["Image","Video","Carousel"],"devices":["Desktop","Mobile","Tablet"]},
+    {"subchannel":"Paid Social","source":"Instagram Ads","formats":["Image","Video","Carousel"],"devices":["Mobile","Desktop","Tablet"]},
+    {"subchannel":"Paid Social","source":"LinkedIn Ads","formats":["Image","Video"],"devices":["Desktop","Mobile","Tablet"],"family_ids":[1,10,14]},
+    {"subchannel":"Organic Search","source":"Google Search Console","formats":["Organic Search Result"],"devices":["Desktop","Mobile","Tablet"]},
+    {"subchannel":"Organic Social","source":"Facebook Insights","formats":["Organic Post","Video"],"devices":["Desktop","Mobile","Tablet"]},
+    {"subchannel":"Organic Social","source":"Instagram Insights","formats":["Organic Post","Video","Carousel"],"devices":["Mobile","Desktop","Tablet"]},
+    {"subchannel":"Organic Social","source":"YouTube Analytics","formats":["Video"],"devices":["Desktop","Mobile","Tablet","Connected TV"]}
+  ],
+  "device_weights": {"Desktop":0.26,"Mobile":0.58,"Tablet":0.10,"Connected TV":0.06},
+  "market_selection": "Six markets per campaign, covering all four regions; rotate countries deterministically by family ID. Evergreen campaigns use all twelve markets.",
+  "audience_segments": {
+    "Programmatic":["Product Enthusiasts","Broad Audience"],
+    "Paid Search":["Product Keywords","Brand Keywords","High Intent Keywords"],
+    "Paid Social":["Product Enthusiasts","Lookalike","Website Visitors"]
+  },
+  "organic_ad_set":"Not Applicable"
+}
