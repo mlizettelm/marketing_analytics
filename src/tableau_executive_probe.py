@@ -20,13 +20,16 @@ from .analytical_layer import ADDITIVE, kpi
 from .dimensions import ROOT
 from .tableau_extract_probe import BUILD, EXTRACT, STEM, VERSION, reference_data
 from .tableau_workbook import (BG, BORDER, DATASETS, EXEC_KPIS, INK, MUTED,
-                               PALETTE, RATE_NAMES, WHITE, Workbook, el, txt,
+                               PALETTE, RATE_NAMES, WHITE, MONEY, Workbook, el, txt,
                                uid, zone_style)
 from .validation import require
 
 NAME = "Executive Summary"
 FILENAME = "VERTEX_Compatibility_03_Executive"
 FILTERS = ("Start Month","End Month","Channel","Data Source","Campaign","Region","Ad Set")
+COMPACT_METRICS = {"Spend":"Spend (USD M)","Video Views":"Video Views (B)",
+                   "Impressions":"Impressions (B)","Conversions":"Conversions (M)"}
+CANVAS_W, CANVAS_H = 1600, 1050
 TABLES = (("channel","Channel Performance"),("source_name","Data Source Performance"),
           ("campaign_family","Campaign Performance"))
 
@@ -61,31 +64,63 @@ def attach_native_source(builder, source, features):
         el(manifest,feature)
 
 
+def display_field(source, key, original, caption, fmt, divisor=1000000):
+    """Create a display-only scaled measure, retaining the raw calculation."""
+    source.add(key,caption,formula=f"{source.q(original)} / {divisor}",agg=True,fmt=fmt)
+    column=source.fields[key]
+    source.ds.remove(column)
+    source.ds.insert(list(source.ds).index(source.ds.find("extract")),column)
+
+
 def create_worksheets(builder):
+    source=builder.sources["actual"]
     names=[]
+    for metric,title in COMPACT_METRICS.items():
+        display_field(source,metric+"_display",metric+"_2024",title,
+                      MONEY if metric=="Spend" else "n#,##0.00",
+                      1000000000 if metric in ("Impressions","Video Views") else 1000000)
+    display_field(source,"Impressions_table_display","Impressions_2024","Impr (M)","n#,##0.00")
+    display_field(source,"trend_display","trend_2024","Selected metric 2024 (M)","n#,##0.0")
+    # Short headings and two-decimal rate display; all source KPIs are unchanged.
+    source.fields["Impressions_yoy"].set("caption","Impr YoY")
+    source.fields["CTR_2024"].set("caption","CTR")
+    source.fields["CTR_yoy"].set("caption","CTR YoY")
+    for field in ("CTR_2024","CVR_2024","CTR_yoy","Impressions_yoy"):
+        source.fields[field].set("default-format","p0.00%")
     for metric in EXEC_KPIS:
         name=f"{NAME} / KPI {metric}"
-        key,delta=metric+"_2024",metric+"_delta"
-        label="Δ vs 2023 (pp)" if metric in RATE_NAMES else "Δ vs 2023"
-        builder.operational_sheet(name,metric,cross=True,mark="Text",text=key,
+        key=metric+"_display" if metric in COMPACT_METRICS else metric+"_2024"
+        delta=metric+"_yoy" if metric in COMPACT_METRICS else metric+"_delta"
+        label="YoY" if metric in COMPACT_METRICS else "Δ vs 2023 (pp)" if metric in RATE_NAMES else "Δ vs 2023"
+        title=COMPACT_METRICS.get(metric,metric)
+        builder.operational_sheet(name,title,cross=True,mark="Text",text=key,
                                   card=(["",label],[key,delta]))
+        # A whitespace-only run was normalized away by ET.indent. Keep a
+        # newline together with its following label text, so Tableau receives it.
+        sheet=builder.worksheets[-1]
+        formatted=sheet.find(".//customized-label/formatted-text")
+        formatted.clear()
+        txt(formatted,"run",f"<{source.ref(key)[0]}>",fontalignment=1,
+            bold="true",fontcolor=INK,fontsize=17)
+        txt(formatted,"run","\n"+label+" ",fontalignment=1,fontcolor=MUTED,fontsize=10)
+        txt(formatted,"run",f"<{source.ref(delta)[0]}>",fontalignment=1,
+            fontcolor=MUTED,fontsize=10)
         names.append(name)
     trend=f"{NAME} / Monthly trend"
-    builder.operational_sheet(trend,"Monthly selected metric by channel · 2024",
+    builder.operational_sheet(trend,"Monthly selected metric by channel · 2024 (M)",
                               cross=True,segment=True,mark="Line",col="month_label",
-                              row="trend_2024",color="channel",color_map=PALETTE)
+                              row="trend_display",color="channel",color_map=PALETTE)
     names.append(trend)
     for dim,title in TABLES:
         name=f"{NAME} / {title}"
         builder.operational_sheet(name,title,cross=True,row=dim,
-                                  measures=["Impressions_2024","Impressions_yoy",
+                                  measures=["Impressions_table_display","Impressions_yoy",
                                             "CTR_2024","CTR_yoy"],mark="Text",fit="fit-width")
         names.append(name)
     # Native 18.1 uses the legacy sort/class syntax instead of 26.3 manual-sort.
     for sort in builder.worksheets.findall(".//manual-sort"):
         sort.tag="sort"
         sort.set("class","manual")
-    # Expose the individual worksheets for acceptance testing.
     for window in builder.windows:
         window.attrib.pop("hidden",None)
     return names
@@ -108,12 +143,19 @@ class Layout:
         total=sum(weights)
         start=0
         length=w if axis=="horz" else h
-        for weight,content in zip(weights,contents):
+        for i,(weight,content) in enumerate(zip(weights,contents)):
             end=start+weight
             lo=round(start*length/total)
             hi=round(end*length/total)
             child=(x+lo,y,hi-lo,h) if axis=="horz" else (x,y+lo,w,hi-lo)
             content(flow,child)
+            # Native Tableau uses fixed-size along the parent flow axis.
+            # Leave the final child flexible to absorb margins/rounding.
+            if i < len(contents)-1:
+                item=flow[-1]
+                canvas=CANVAS_W if axis=="horz" else CANVAS_H
+                item.set("fixed-size",str(max(1,round((hi-lo)*canvas/100000)-8)))
+                item.set("is-fixed","true")
             start=end
         zone_style(flow,BG,None,2)
         return flow
@@ -145,7 +187,7 @@ class Layout:
 def add_dashboard(builder,names):
     dash=el(builder.dashboards,"dashboard",name=NAME,enable_sort_zone_taborder="true")
     el(dash,"style")
-    el(dash,"size",maxheight=1050,maxwidth=1600,minheight=1050,minwidth=1600)
+    el(dash,"size",maxheight=CANVAS_H,maxwidth=CANVAS_W,minheight=CANVAS_H,minwidth=CANVAS_W)
     el(el(dash,"datasources"),"datasource",name="Parameters")
     dep=el(dash,"datasource-dependencies",datasource="Parameters")
     for p in (*FILTERS,"Trend Metric"):
@@ -159,11 +201,11 @@ def add_dashboard(builder,names):
     filters=l.group("horz",[1,1,1.1,1.2,1.3,1,1.8],[l.parameter(p) for p in FILTERS])
     kpi_rows=[l.group("horz",[1]*4,[l.sheet(n) for n in names[i:i+4]]) for i in (0,4)]
     trend_controls=l.group("horz",[2,3],[l.parameter("Trend Metric"),
-                                       l.text("Monthly performance by channel",fontsize=12,color=MUTED)])
-    left=l.group("vert",[15,15,7,63],[*kpi_rows,trend_controls,l.sheet(names[8])])
-    right=l.group("vert",[26,34,40],[l.sheet(n) for n in names[9:]])
-    body=l.group("horz",[55,45],[left,right])
-    l.split(base,rect,"vert",[6,8,86],[header,filters,body])
+                                       l.text("All trend values in millions",fontsize=12,color=MUTED)])
+    left=l.group("vert",[8,92],[trend_controls,l.sheet(names[8])])
+    right=l.group("vert",[23,34,43],[l.sheet(n) for n in names[9:]])
+    body=l.group("horz",[42,58],[left,right])
+    l.split(base,rect,"vert",[5,6,11,11,67],[header,filters,*kpi_rows,body])
     zone_style(base,BG,None,4)
     # Same desktop canvas in both the default and device-specific layouts.
     device=el(el(dash,"devicelayouts"),"devicelayout",name="Desktop")

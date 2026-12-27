@@ -66,6 +66,18 @@ phone-specific presentation are deferred until the complete workbook.
 Only the Executive Summary is generated in this stage; the earlier
 ten-view draft is not overwritten.
 
+Readability revision: large values are shown in millions (M = 1,000,000) or
+billions (B = 1,000,000,000), Spend in USD millions, and the four corresponding KPI comparisons in YoY
+percentages. CPM/CPC retain dollar differences; CTR/CVR retain percentage
+point differences. CTR and CVR use two decimal places. Trend metrics and
+impression-table columns are scaled for display, not changed in the
+underlying data. Eight cards now span the full canvas width in two rows;
+the three tables receive 58% of the lower canvas, with shorter column
+captions and fixed-size tiled layout constraints. Review the native
+layout again after generation. Compare local terminal exact KPI totals
+with the unrounded worksheet values because the native Hyper reference
+may have been created from a different local data generation run.
+
 ## Generate locally
 
 After notebook 06 has generated the four CSV/Parquet pairs in data/tableau,
