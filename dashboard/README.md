@@ -21,6 +21,30 @@ are copied. The full draft and existing data remain unchanged. Native
 rendering and publication of this probe must be confirmed before the
 next compatibility stage.
 
+## Stage 2 — native Hyper extract dashboard probe
+
+Tableau Public refused the live-CSV stage 1 workbook (error 3C242D89).
+A native VERTEX_Test_Extract.twbx saved from Tableau Public 2026.3.3 with
+the monthly CSV contains an enabled Hyper extract and its full 60-field
+metadata. Use the native reference saved locally (not a .twb file):
+
+    python -m src.tableau_extract_probe dashboard/VERTEX_Test_Extract.twbx
+
+The reference can be at another path; pass that path instead. Open
+dashboard/VERTEX_Compatibility_02_Extract.twbx in Tableau Public. It contains
+two programmatically generated worksheets and a single dashboard with
+desktop and phone layouts. The native data source metadata and Hyper
+database are preserved (the Hyper bytes are identical); the CSV is bundled
+for relative-path refresh. The workbook author/machine identity and
+repository coordinates are not copied. Inspect impressions and clicks by
+channel against the expected Parquet totals printed by the script.
+Native opening, metric rendering and actual Hyper contents are not yet
+verified by Python. The full ten-dashboard draft remains unchanged.
+
+Do not commit native reference or generated .twbx files. This stage uses
+the reference's extract; automatic creation of all four extracts is a
+separate next step after a successful native test.
+
 ## Generate locally
 
 After notebook 06 has generated the four CSV/Parquet pairs in data/tableau,
