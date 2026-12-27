@@ -1,0 +1,16 @@
+{
+  "description": "Synthetic historical assumptions; not observed advertising benchmarks.",
+  "organic_share_of_paid_impressions_january": 0.10,
+  "organic_share_of_paid_impressions_december": 0.14,
+  "video_view_rate": [0.25, 0.75],
+  "video_completion_rate": [0.25, 0.65],
+  "social_interaction_rate": [0.008, 0.055],
+  "interaction_mix": [0.80, 0.12, 0.08],
+  "measurable_impression_rate": [0.85, 0.98],
+  "viewability_rate": [0.55, 0.85],
+  "click_to_session_rate": [0.75, 0.95],
+  "session_engagement_rate": [0.45, 0.75],
+  "regional_cost_rank": {"North America":0.85,"Latin America":0.18,"EMEA":0.62,"APAC":0.42},
+  "weekend_spend_factor": {"Programmatic":1.05,"Paid Search":0.85,"Paid Social":1.15,"Organic":1.10},
+  "daily_allocation_noise": 0.15
+}

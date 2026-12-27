@@ -52,3 +52,20 @@ ignored by Git, as are virtual environments. No credentials are needed.
 
 See [the model and methodology](docs/master_data.md) for the grain, business
 rules, known limitations and reconciliation strategy.
+
+## Release 02 — Historical Performance 2023
+
+After generating the master catalogs, open
+`notebooks/02_historical_performance.ipynb` and run the cells sequentially,
+or execute:
+
+```bash
+python -m src.historical
+python -m unittest discover -s tests -v
+```
+
+The program writes the 2023 Executed partition and a monthly/channel summary
+to `data/facts/` as compressed Parquet. See
+[historical generation methodology](docs/historical_generation.md) for
+allocation, metric applicability, synthetic assumptions and storage details.
+Planning and execution for 2024 remain subsequent releases.
