@@ -3,7 +3,7 @@ import unittest
 from xml.etree import ElementTree as ET
 import pandas as pd
 from src.analytical_layer import DIRECT,RATIOS
-from src.tableau_workbook import Workbook,validate_workbook,VIEWS
+from src.tableau_workbook import Workbook,validate_workbook,validate_reported_schema,VIEWS
 
 
 def fixture():
@@ -55,6 +55,46 @@ class WorkbookTests(unittest.TestCase):
                 deps=sheet.findall(".//datasource-dependencies")
                 p=next(dep for dep in deps if dep.get("datasource")=="Parameters")
                 self.assertEqual({c.get("caption") for c in p.findall("column")},{"Start Month","End Month"})
+
+    def test_desktop_schema_regression(self):
+        self.assertEqual(validate_workbook(self.xml,self.frames)["reported_desktop_schema_checks"],"passed")
+        self.assertTrue(self.root.get("source-build"))
+        for dashboard in self.root.findall("./dashboards/dashboard"):
+            self.assertEqual(dashboard[0].tag,"style")
+            self.assertEqual(dashboard[-1].tag,"devicelayouts")
+        self.assertFalse(self.root.findall("./worksheets/worksheet/simple-id"))
+        self.assertFalse(self.root.findall("./dashboards/dashboard/simple-id"))
+
+    def test_reported_desktop_errors_detected(self):
+        def missing_build(root):
+            del root.attrib["source-build"]
+
+        def invalid_derivation(root):
+            root.find(".//column-instance").set("derivation","Attr")
+
+        def worksheet_id(root):
+            ET.SubElement(root.find("./worksheets/worksheet"),"simple-id",uuid="invalid")
+
+        def dashboard_id(root):
+            ET.SubElement(root.find("./dashboards/dashboard"),"simple-id",uuid="invalid")
+
+        def misplaced_style(root):
+            dash=root.find("./dashboards/dashboard")
+            style=dash.find("style")
+            dash.remove(style)
+            dash.append(style)
+
+        def missing_device_layouts(root):
+            dash=root.find("./dashboards/dashboard")
+            dash.remove(dash.find("devicelayouts"))
+
+        for mutation in (missing_build,invalid_derivation,worksheet_id,dashboard_id,
+                         misplaced_style,missing_device_layouts):
+            with self.subTest(mutation=mutation.__name__):
+                root=ET.fromstring(self.xml)
+                mutation(root)
+                with self.assertRaises(ValueError):
+                    validate_reported_schema(root)
 
     def test_missing_navigation_detected(self):
         root=ET.fromstring(self.xml)

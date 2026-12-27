@@ -33,6 +33,23 @@ The report therefore sets native_render_verified to false. If Tableau raises
 an import or calculation error, retain the exact message/screenshot so the
 generator can be corrected; the original datasets are unchanged.
 
+### Regenerate after Desktop error D2E8DA72
+
+The generator fixes the reported XML errors: required source-build metadata,
+unsupported Attr derivation, unsupported worksheet/dashboard simple-id elements,
+and dashboard child ordering (including device layouts). Navigation window
+identifiers are retained. To rebuild from an updated checkout, run from the
+repository root with the existing Python environment activated:
+
+    git pull origin main
+    python -m src.tableau_workbook
+
+Alternatively, restart the notebook 07 kernel and run all cells. Notebooks
+01–06 need not be rerun if their generated data remains present.
+The new report field reported_desktop_schema_checks must read "passed".
+This covers the reported parser errors only; it is not a full Tableau schema
+or native rendering validation.
+
 ## Review sequence
 
 1. Open Marketing Insights; set Start Month = 1, End Month = 12. Expected

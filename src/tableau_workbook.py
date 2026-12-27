@@ -21,6 +21,8 @@ from .dimensions import ROOT
 from .validation import require
 
 VERSION = "18.1"
+# Tableau 2024.2-compatible document build marker, not a claim of a native save.
+SOURCE_BUILD = "2024.2.0 (20242.24.0426.0923)"
 USER_NS = "http://www.tableausoftware.com/xml/user"
 ET.register_namespace("user", USER_NS)
 DATASETS = {
@@ -154,11 +156,9 @@ class Source:
         raw=node.get("name")[1:-1]
         mode=mode or ("User" if self.aggregate[key] else "None" if node.get("role")=="dimension" else "Sum")
         kind="quantitative" if mode in ("Sum","Avg","Min","Max","User") and node.get("type")!="nominal" else node.get("type")
-        if mode=="Attr":
-            kind="nominal"
         if kind=="quantitative" and node.get("datatype")=="string":
             kind="nominal"
-        prefix={"Sum":"sum","Avg":"avg","Min":"min","Max":"max","User":"usr","None":"none","Attr":"attr"}[mode]
+        prefix={"Sum":"sum","Avg":"avg","Min":"min","Max":"max","User":"usr","None":"none"}[mode]
         name=f"[{prefix}:{raw}:{dict(quantitative='qk',ordinal='ok',nominal='nk')[kind]}]"
         return f"[{self.n}].{name}",name,mode,kind
 
@@ -170,7 +170,7 @@ class Workbook:
     def __init__(self,frames):
         self.frames=frames
         self.root=ET.Element("workbook",{"original-version":VERSION,"version":VERSION,
-                                         "source-platform":"mac"})
+                                         "source-platform":"mac","source-build":SOURCE_BUILD})
         manifest=el(self.root,"document-format-change-manifest")
         for tag in ("BasicButtonObject","BasicButtonObjectTextSupport","WindowsPersistSimpleIdentifiers",
                     "WorksheetBackgroundTransparency","ZoneBackgroundTransparency"):
@@ -380,7 +380,6 @@ class Workbook:
             return "(" + refs[0] + " / " + shelf(refs[1:]) + ")"
         txt(table,"rows",shelf(row_refs))
         txt(table,"cols",col_ref)
-        el(sheet,"simple-id",uuid=uid("sheet/"+name))
         win=el(self.windows,"window",name=name,hidden="true")
         win.set("class","worksheet")
         cards=el(win,"cards")
@@ -432,12 +431,13 @@ class Workbook:
 
     def dashboard(self,d,subtitle,operational=True,cross=False,segment=False):
         dash=el(self.dashboards,"dashboard",name=d)
+        # Desktop requires style and size BEFORE datasource declarations.
+        style=el(dash,"style");style_rule(style,"dashboard",background_color=BG)
+        el(dash,"size",maxheight=H,maxwidth=W,minheight=H,minwidth=W,sizing_mode="fixed")
         params=el(dash,"datasources");el(params,"datasource",name="Parameters")
         dep=el(dash,"datasource-dependencies",datasource="Parameters")
         # Parameter dependency definitions are present for all visible controls.
         for p in self.params.values(): dep.append(copy.deepcopy(p))
-        style=el(dash,"style");style_rule(style,"dashboard",background_color=BG)
-        el(dash,"size",maxheight=H,maxwidth=W,minheight=H,minwidth=W,sizing_mode="fixed")
         zones=el(dash,"zones")
         self.dash_info[d]={"zones":zones,"sheets":[],"parameters":set(),"dashboard":dash,"param_dep":dep}
         root=self.zone(d,0,0,W,H,type_v2="layout-basic")
@@ -473,7 +473,8 @@ class Workbook:
         else:
             self.text_zone(d,LEFT+269,104,CONTENT-269,42,
                            "Official objectives · Full-channel scope · Complete months only",size=11,color=MUTED)
-        el(dash,"simple-id",uuid=uid("dashboard/"+d))
+        # Device layout container is required by the desktop dashboard schema.
+        el(dash,"devicelayouts")
         win=el(self.windows,"window",name=d);win.set("class","dashboard")
         if d==VIEWS[0]: win.set("maximized","true")
         viewpoints=el(win,"viewpoints")
@@ -500,7 +501,7 @@ class Workbook:
     def strategy_card(self,d,source,key,title,x,y,w,h,color=None,secondary=None):
         fields=[(key,"Min") if not self.sources[source].aggregate[key] else key]
         labels=[""]
-        if secondary: fields.append((secondary,"Attr"));labels.append("")
+        if secondary: fields.append((secondary,"None"));labels.append("")
         name=f"{d} / {title}"
         self.add_sheet(name,source,title,mark="Text",text=fields[0],color=color,
                        card=(labels,fields),filters=[("selected_period",True)],
@@ -640,9 +641,44 @@ class Workbook:
         return ET.tostring(self.root,encoding="utf-8",xml_declaration=True)
 
 
+def validate_reported_schema(root):
+    """Regression checks for the specific desktop D2E8DA72 parser errors.
+
+    This is not Tableau's full schema validator. It follows the exact
+    element sequences/types reported by Desktop while retaining UUIDs on
+    window elements only (navigation button targets).
+    """
+    require(bool(root.get("source-build")), "Missing required source-build")
+    for inst in root.findall(".//column-instance"):
+        require(inst.get("derivation") in {"None","User","Sum","Avg","Min","Max"},
+                "Unsupported column-instance derivation")
+    for sheet in root.findall("./worksheets/worksheet"):
+        tags = [c.tag for c in sheet]
+        require(tags in (["table"], ["layout-options", "table"],
+                         ["repository-location","table"]),
+                "Invalid worksheet child order or unsupported element (e.g. simple-id)")
+    for dashboard in root.findall("./dashboards/dashboard"):
+        tags = [c.tag for c in dashboard]
+        if tags and tags[0] in ("layout-options","repository-location"):
+            tags = tags[1:]
+        require(tags and tags[0] == "style", "Dashboard style must precede data sources")
+        tags = tags[1:]
+        if tags and tags[0] == "size":
+            tags = tags[1:]
+        require(tags and tags[0] == "datasources", "Dashboard missing datasource declarations")
+        tags = tags[1:]
+        while tags and tags[0] == "datasource-dependencies":
+            tags = tags[1:]
+        require(tags == ["zones","devicelayouts"],
+                "Invalid dashboard child order or missing device layouts")
+    for window in root.findall("./windows/window"):
+        require(window.find("simple-id") is not None, "Missing navigation window identifier")
+
+
 def validate_workbook(xml,frames):
     """Static validation: XML references, unique IDs, scope and layout bounds."""
     root=ET.fromstring(xml)
+    validate_reported_schema(root)
     sheets={s.get("name"):s for s in root.findall("./worksheets/worksheet")}
     dashboards={d.get("name"):d for d in root.findall("./dashboards/dashboard")}
     require(list(dashboards)==VIEWS,"Dashboard menu mismatch")
@@ -709,7 +745,8 @@ def validate_workbook(xml,frames):
     for table in ("Channel Performance","Data Source Performance","Campaign Performance"):
         require("Executive Summary / "+table in used,"Missing required executive breakdown")
     require(sum("/ KPI " in s for s in used)==8,"Wrong executive KPI count")
-    return {"dashboards":len(dashboards),"worksheets":len(sheets),"zones":len(seen),"data_sources":len(ds)-1}
+    return {"dashboards":len(dashboards),"worksheets":len(sheets),"zones":len(seen),"data_sources":len(ds)-1,
+            "reported_desktop_schema_checks":"passed"}
 
 
 def run(root=ROOT):
