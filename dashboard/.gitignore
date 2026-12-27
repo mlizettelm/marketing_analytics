@@ -1,0 +1,5 @@
+# Generated local workbooks; recreate from notebooks 06 and 07.
+*.twb
+*.twbx
+workbook_validation.json
+*.tmp

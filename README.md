@@ -127,3 +127,19 @@ definitions, full-month YoY filters, target grain, score calculations and
 the ten agreed views. The Executive Summary keeps all three breakdowns.
 No dashboard workbook has been built yet. Previous daily facts and official
 plans are unchanged.
+
+## Release 07 — Tableau Dashboard Draft
+
+After notebook 06, execute notebook 07 or run:
+
+```bash
+python -m src.tableau_workbook
+```
+
+Open `dashboard/VERTEX_Sports_Marketing_Analytics.twbx` locally in Tableau.
+The package contains ten dashboards and the four embedded CSV data sources.
+It is generated from native workbook XML and structurally verified in Python;
+native rendering must be checked in Tableau Desktop/Public Edition. The
+[specific review and acceptance steps](dashboard/README.md) document expected
+values and filter behavior. Generated workbook files remain ignored by Git;
+save a separate copy before making manual Tableau edits.
