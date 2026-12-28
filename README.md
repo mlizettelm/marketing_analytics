@@ -4,6 +4,29 @@ Synthetic cross-channel marketing analytics for a fictional sporting-goods compa
 The project is a technical assessment prototype; none of the generated records
 represent Nike, Improvado customers, or actual advertising performance.
 
+## Final delivery — published interactive dashboard
+
+**[Open the VERTEX Sports Marketing Analytics dashboard](https://public.tableau.com/views/VERTEX_Sports_Marketing_Analytics_dark/MarketingInsights?:embed=y&:showVizHome=n)**
+
+Published on Tableau Public on 28 December 2026. The direct visualization
+link opens without a Tableau account and uses the available browser width.
+Use a desktop/laptop window; the standard Tableau Public profile page can
+constrain the embedded view and display truncated labels or `#####` values.
+The final dark workbook includes ten navigable dashboards and four native
+Hyper extracts, with 2024 actuals, matching 2023 periods and official
+strategic objectives.
+
+The simulated full-year result is a 96.0% Marketing Performance Index
+(At Risk), USD 187.41M spend against USD 184.96M planned, and Programmatic
+as the only below-target channel (84.2% attainment). Paid Search, Paid
+Social and Organic meet their weighted strategic objectives.
+
+See the [assessment handoff](docs/assessment_handoff.md) for the business
+interpretation, methodology, limitations and verification status, and the
+[dashboard instructions](dashboard/README.md) for reproduction. Releases
+01–09 below document the implementation history; the published deliverable
+is the final dark variant (09.3).
+
 ## Release 01 — Master Data & Strategy Configuration
 
 The approved strategy covers 2023 historical estimates and 2024 planning and
@@ -146,7 +169,8 @@ save a separate copy before making manual Tableau edits.
 
 ## Release 08 — Tableau Public workbook
 
-**Use this release for the assessment, not the CSV-based release 07 draft.**
+This release established the native extraction workflow; the final published
+deliverable is the dark variant in release 09.3.
 It generates ten dashboards with native Hyper extracts, compact KPI units,
 shared navigation and automatic sizing. The existing data and business plan
 remain unchanged. The four extracts must be created and saved once in Tableau

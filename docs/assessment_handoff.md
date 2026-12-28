@@ -1,5 +1,12 @@
 # VERTEX Sports — Assessment handoff
 
+**[Published interactive dashboard](https://public.tableau.com/views/VERTEX_Sports_Marketing_Analytics_dark/MarketingInsights?:embed=y&:showVizHome=n)**
+
+The final dark workbook was published on 28 December 2026. The direct
+visualization link was verified in a signed-out browser; the standard
+Tableau Public profile view may be too narrow for some numeric cells.
+Use the direct link in a wide desktop browser window.
+
 ## Business objective
 
 Help a marketing leadership team compare campaign and channel delivery,
@@ -29,13 +36,14 @@ records are synthetic. The annual approved budget is USD 184,957,500
 
 ## Illustrative findings
 
-For the deterministic reference run (verify the current workbook against
-its local marts before quoting the figures):
+For the deterministic reference run, with the rounded strategic indicators
+confirmed in the published Marketing Insights view:
 
-- Full-year marketing performance index: approximately 96.05% (At Risk).
+- Full-year marketing performance index: 96.0% as displayed (At Risk).
 - Spend: USD 187.41M versus USD 184.96M planned, approximately 1.33% over.
-- Programmatic attainment: 84.19% (Below Target). Delivery was approximately
-  85% of the impressions target and CPM exceeded the planned CPM.
+- Programmatic attainment: 84.2% (Below Target). Delivery was approximately
+  85% of the impressions target, while CPM was USD 7.44 against a USD 6.12
+  target; spend was approximately 3.3% over the channel budget.
 - Paid Search, Paid Social and Organic attained their weighted objectives.
   This does not mean every campaign or every secondary metric performed well.
 - Performance Footwear Launch was a weak campaign in the reference run
@@ -61,16 +69,18 @@ therefore comparisons illustrate the methodology, not real business results.
 
 ## Release acceptance
 
-- [ ] Run the automated data and workbook tests.
-- [ ] Open the full native workbook in Tableau Public without errors.
+- [x] Run the automated data and workbook tests.
+- [x] Open the full native workbook in Tableau Public without errors
+      (confirmed by the project owner).
 - [ ] Compare full-year spend, CTR, conversions and attainment values to
       the validation report and strategic CSVs.
-- [ ] Test Jan–Mar against the corresponding 2023 interval and reset filters.
-- [ ] Test operational dimensions and verify strategic targets stay at
-      their official grain. Check each navigation button and all ten views.
-- [ ] Review compact units, legibility, labels, color/status mapping and
-      the campaign diagnostic worksheet.
-- [ ] Save and publish if permitted; verify the final link without login.
+- [x] Review filters, navigation, tooltips and ten dashboard views in the
+      native application (confirmed by the project owner).
+- [x] Review strategic color/status mapping and the full-year strategic
+      KPIs in the published direct view; verify navigation to Executive Summary.
+- [ ] Independently verify the campaign diagnostic worksheet and all filter
+      combinations in the published browser view if required.
+- [x] Save and publish; verify the final direct link without login.
 - [ ] Grant Improvado reviewers access to the private repository if sharing
       it; alternatively supply a permitted source-code archive.
 - [ ] Send the dashboard link and a concise explanation of the approach,
