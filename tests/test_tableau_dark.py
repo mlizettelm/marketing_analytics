@@ -56,3 +56,19 @@ class DarkWorkbookTests(unittest.TestCase):
                 for tag in ("extract","layout","style"):
                     if tag in tags:
                         self.assertLess(last,tags.index(tag))
+
+    def test_final_review_layout_and_display_aggregates(self):
+        executive=self.root.find("./dashboards/dashboard[@name='Executive Summary']")
+        for zones in (executive.find("zones"),executive.find("./devicelayouts/devicelayout/zones")):
+            table=zones.find(".//zone[@name='Executive Summary / Channel Performance']")
+            self.assertIsNotNone(table)
+            self.assertEqual(table.get("fixed-size"),"155")
+        objectives=self.root.find("./worksheets/worksheet[@name='Channel Performance / Objectives']")
+        dep=next(d for d in objectives.findall("./table/view/datasource-dependencies") if d.get("datasource")!="Parameters")
+        for instance in dep.findall("column-instance"):
+            self.assertNotEqual(instance.get("derivation"),"Min")
+        calculated=[c for c in dep.findall("column") if c.find("calculation") is not None
+                    and c.find("calculation").get("formula","").startswith("MIN(")]
+        self.assertEqual(len(calculated),7)
+        control=self.root.find("./style/style-rule[@element='parameter-ctrl']/format[@attr='color']")
+        self.assertEqual(control.get("value"),CANVAS)

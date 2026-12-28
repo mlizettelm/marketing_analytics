@@ -39,16 +39,20 @@ CAPTIONS = {"source_name": "Source", "region_name": "Region",
             "budget_variance_cents_millions": "Δ (USD M)",
             "Impressions_2024_millions": "Impr (B)",
             "Impressions_table_display": "Impr (B)",
-            "Interactions_2024_millions": "Interact. (M)",
-            "Attributed Sessions_2024_millions": "Sessions (M)",
-            "Engaged Sessions_2024_millions": "Engaged (M)",
+            "Interactions_2024_millions": "Int. (M)",
+            "Attributed Sessions_2024_millions": "Sess. (M)",
+            "Engaged Sessions_2024_millions": "Eng. (M)",
             "Social Engagement Rate_2024": "Eng. rate",
             "Session Engagement Rate_2024": "Eng. rate",
             "Viewability Rate_2024": "View. rate",
             "Video Views_2024_millions": "Views (M)",
-            "Cost per Session_2024": "Cost/session", "Clicks_yoy": "Clicks YoY",
+            "Cost per Session_2024": "Cost/sess.", "Clicks_yoy": "Clicks YoY",
             "CPM_2024": "CPM", "CPC_2024": "CPC", "CPE_2024": "CPE",
             "CPA_2024": "CPA", "CVR_2024": "CVR", "CTR_2024": "CTR"}
+HEADER_CAPTIONS = {"channel_score":"Attainment", "budget_utilization":"Budget used",
+                   "primary_score":"P. score", "secondary_score":"S. score",
+                   "primary_target_display":"P. plan", "primary_actual_display":"P. actual",
+                   "secondary_target_display":"S. plan", "secondary_actual_display":"S. actual"}
 
 
 def style_format(style, element, attr, value, **kwargs):
@@ -66,7 +70,9 @@ def style_format(style, element, attr, value, **kwargs):
 
 def control_style(style):
     for element in ("parameter-ctrl","parameter-ctrl-title","legend","legend-title"):
-        style_format(style,element,"color",TEXT)
+        # The native dropdown interior is gray on Tableau Public for macOS.
+        # Keep the title bright against navy, but darken dropdown value text.
+        style_format(style,element,"color",CANVAS if element=="parameter-ctrl" else TEXT)
         style_format(style,element,"font-size",10)
     for element in ("parameter-ctrl","legend"):
         style_format(style,element,"background-color",PANEL)
@@ -215,6 +221,31 @@ def install_source_colors(root,sheet,color,palette):
 
 
 class DarkWorkbook(NativeWorkbook):
+    def add_sheet(self,name,source,title,**kwargs):
+        # Use aggregate display calculations rather than changing the actual
+        # scores/targets or their aggregation. Tableau displays these as AGG
+        # fields with the intended captions, like the operational KPIs.
+        if source=="channel":
+            s=self.sources[source]
+            def display(item):
+                if not isinstance(item,tuple) or item[1]!="Min":
+                    return item
+                key,_=self.compact(source,item)
+                dest=key+"_header"
+                if dest not in s.fields:
+                    node=s.fields[key]
+                    s.add(dest,HEADER_CAPTIONS.get(key,node.get("caption")),"real",False,
+                          "MIN("+s.q(key)+")",True,node.get("default-format"))
+                    field=s.fields[dest]
+                    s.ds.remove(field)
+                    s.ds.insert(list(s.ds).index(s.ds.find("extract")),field)
+                return dest
+            if kwargs.get("measures"):
+                kwargs["measures"]=[display(m) for m in kwargs["measures"]]
+            if "col" in kwargs:
+                kwargs["col"]=display(kwargs["col"])
+        return super().add_sheet(name,source,title,**kwargs)
+
     def rebuild_dashboard(self, name):
         info = self.dash_info[name]
         dash, sheets, params = info["dashboard"], info["sheets"], info["parameters"]
@@ -269,7 +300,7 @@ class DarkWorkbook(NativeWorkbook):
             heights += [106,106]
             trend_controls = l.group("horz",[2,3],[l.parameter("Trend Metric"),l.text("Trend values in millions",fontsize=10,color=MUTED)])
             left = l.vertical([9,91],[trend_controls,l.chart(sheets[8])],[48,None])
-            right = l.vertical([25,35,40],[l.sheet(s) for s in sheets[9:]],[122,None,None])
+            right = l.vertical([29,33,38],[l.sheet(s) for s in sheets[9:]],[155,None,None])
             pieces.append(l.balanced([49,51],[left,right],520))
             weights += [63]
             heights += [None]
@@ -278,12 +309,12 @@ class DarkWorkbook(NativeWorkbook):
             pieces.append(l.balanced([53,47],[l.chart(sheets[4]),l.sheet(sheets[5])],530))
             pieces.append(l.sheet(sheets[6]))
             weights += [15,43,29]
-            heights += [112,230,None]
+            heights += [112,None,165]
         elif name == "Channel Performance":
             pieces.append(l.balanced([53,47],[l.chart(sheets[0]),l.sheet(sheets[1])],530))
             pieces.append(l.sheet(sheets[2]))
             weights += [45,42]
-            heights += [290,None]
+            heights += [None,178]
         elif name == "Channel Segments & Trends":
             pieces.append(l.group("horz",[1,1,2],[l.parameter("Trend Metric"),l.parameter("Segment"),l.text("Selected metric in millions",fontsize=10,color=MUTED)]))
             pieces.append(l.chart(sheets[0]))

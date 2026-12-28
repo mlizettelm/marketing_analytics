@@ -291,3 +291,25 @@ Removed the unsupported `font-color` format attribute (retaining the
 accepted `color` attribute), and moved native datasource column-instance
 definitions ahead of extract and layout elements as required by Tableau's
 workbook schema. Regression checks cover both reported load errors.
+
+### Release 09.3 — Final visual review candidate
+
+The strategic charts have flexible vertical space, with a reserved detail
+table at the bottom. The Executive Summary allocates extra height to the
+four-channel table. Strategic measure captions use aggregate display
+calculations (the same MIN aggregation as before), and dropdown value text
+is darkened for contrast against the native gray control. These are display
+changes only; the Hyper extracts and official objectives are unchanged.
+
+Before publication:
+
+1. Open the dark workbook in Tableau Public and review the ten views.
+2. Navigate using the sidebar, and verify month, region, campaign, source and
+   Ad Set selection on applicable dashboards. Reset all selections afterward.
+3. Compare the full-year and January–March strategic figures against
+   `data/tableau/strategy_marketing_period.parquet` and
+   `data/tableau/strategy_channel_period.parquet`.
+4. Confirm red/yellow/green status semantics, readable filters and no clipped
+   KPI values. Save the validated workbook in Tableau.
+5. Publish synthetic data only if the assessment allows public sharing.
+   Check the public link in a signed-out browser and reset default parameters.
