@@ -453,7 +453,8 @@ def validate(xml,frames):
     return {"dashboards":10,"worksheets":len(sheets),"extracts":4,"automatic_size":True}
 
 
-def run(references,root=ROOT):
+def run(references,root=ROOT,theme="light"):
+    require(theme in ("light","dark"),"Unknown workbook theme")
     root=Path(root)
     folder=root/"data"/"tableau"
     frames={key:pd.read_parquet(folder/(stem+".parquet")) for key,stem in DATASETS.items()}
@@ -461,19 +462,25 @@ def run(references,root=ROOT):
         with (folder/(stem+".csv")).open(newline="",encoding="utf-8") as stream:
             require(next(csv.reader(stream))==list(frames[key].columns),f"CSV/Parquet schema mismatch: {stem}")
     sources,extracts,flags=load_native_references(references,frames)
-    xml=build(frames,sources,flags)
-    report=validate(xml,frames)
+    filename=FILENAME if theme=="light" else FILENAME+"_dark"
+    if theme=="dark":
+        from .tableau_dark import build_dark, validate_dark
+        xml=build_dark(frames,sources,flags)
+        report=validate_dark(xml,frames)
+    else:
+        xml=build(frames,sources,flags)
+        report=validate(xml,frames)
     out=root/"dashboard"
     out.mkdir(exist_ok=True)
-    path=out/(FILENAME+".twbx")
+    path=out/(filename+".twbx")
     tmp=path.with_suffix(".tmp")
     with ZipFile(tmp,"w",compression=ZIP_DEFLATED) as archive:
-        archive.writestr(FILENAME+".twb",xml)
+        archive.writestr(filename+".twb",xml)
         for key,stem in DATASETS.items():
             archive.writestr(extract_path(key),extracts[key])
             archive.write(folder/(stem+".csv"),"Data/"+stem+".csv")
     with ZipFile(tmp) as archive:
-        require(archive.testzip() is None and archive.read(FILENAME+".twb")==xml,"Package integrity failure")
+        require(archive.testzip() is None and archive.read(filename+".twb")==xml,"Package integrity failure")
         for key in DATASETS:
             require(archive.read(extract_path(key))==extracts[key],"Native Hyper bytes changed")
     tmp.replace(path)
@@ -483,7 +490,7 @@ def run(references,root=ROOT):
     report["source_rows"]={DATASETS[k]:len(f) for k,f in frames.items()}
     report["hyper_rows_verified"]=False
     report["native_render_verified"]=False
-    (out/"workbook_validation.json").write_text(json.dumps(report,indent=2)+"\n")
+    (out/("workbook_validation.json" if theme=="light" else "workbook_validation_dark.json")).write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps(report,indent=2))
     print(path)
     return path,report
@@ -492,5 +499,6 @@ def run(references,root=ROOT):
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("references",nargs="+",type=Path,help="Local native TWBX reference(s) containing the four extracts")
+    parser.add_argument("--theme",choices=("light","dark"),default="light")
     args=parser.parse_args()
-    run(args.references)
+    run(args.references,theme=args.theme)

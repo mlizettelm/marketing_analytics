@@ -248,3 +248,26 @@ routes the KPI formulas through those measures. Null values are preserved.
 This avoids treating text fields as quantitative measures without altering
 the original extracts. Rebuild the workbook with the same reference package
 after updating the code; no data regeneration is needed.
+
+## Release 09 — Dark theme (independent variant)
+
+Run notebook 09 or use the same native reference package:
+
+```bash
+python -m src.tableau_public_workbook dashboard/VERTEX_All_Extracts.twbx --theme dark
+```
+
+Output: `dashboard/VERTEX_Sports_Marketing_Analytics_dark.twbx`.
+The light workbook and its validation report are not overwritten. The dark
+variant has its own validation report, `workbook_validation_dark.json`.
+
+The desktop layout uses a navy sidebar at 18% of the normalized canvas
+(180 logical pixels; intended for desktop widths of at least 900 pixels).
+The full view names remain in workbook tabs. Dark navy panels, light text,
+compact table headers, wider breakdown tables and impressions in billions
+improve legibility. Strategic status colors use explicit green, amber,
+red and gray mappings; cross-channel charts use a separate categorical
+palette. Legends are native Tableau color legends bound to the actual
+encoded field, not manually painted swatches. Native color rendering,
+responsive layout, and control contrast still require an in-app review.
+All four native extracts, KPI definitions and business rules are retained.

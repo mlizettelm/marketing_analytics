@@ -164,3 +164,10 @@ The package includes all four native extracts. Structural validation does
 not replace opening, checking and publishing it in Tableau Public. The
 [assessment handoff](docs/assessment_handoff.md) describes scope, methodology,
 illustrative findings and final acceptance checks.
+
+## Release 09 — Dark Tableau Public variant
+
+Use `notebooks/09_tableau_dark.ipynb` to generate a separate dark workbook
+with left-side navigation, native legends, compact units, and wider tables.
+It reuses the existing four extracts; no upstream data regeneration is
+required. See [dashboard instructions](dashboard/README.md#release-09--dark-theme-independent-variant).

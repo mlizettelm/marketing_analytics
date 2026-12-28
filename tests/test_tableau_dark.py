@@ -1,0 +1,39 @@
+"""Verify theme-specific structure without changing the light workbook."""
+import unittest
+from xml.etree import ElementTree as ET
+from src.tableau_dark import build_dark, validate_dark, STATUS, CANVAS, PANEL
+from src.tableau_public_workbook import build
+from test_tableau_public_workbook import fixture, native_fixture, FLAGS
+
+
+class DarkWorkbookTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.frames=fixture()
+        cls.sources=native_fixture(cls.frames)
+        cls.xml=build_dark(cls.frames,cls.sources,FLAGS)
+        cls.root=ET.fromstring(cls.xml)
+
+    def test_dark_structure(self):
+        report=validate_dark(self.xml,self.frames)
+        self.assertEqual(report["dashboards"],10)
+        self.assertEqual(report["worksheets"],75)
+        self.assertEqual(report["sidebar_percent"],18)
+        self.assertTrue(report["native_legends"])
+
+    def test_dark_palette_and_shading(self):
+        for sheet in self.root.findall("./worksheets/worksheet"):
+            table=sheet.find("table")
+            background=table.find("./style/style-rule[@element='table']/format[@attr='background-color']")
+            self.assertEqual(background.get("value"),PANEL)
+        for dashboard in self.root.findall("./dashboards/dashboard"):
+            self.assertTrue(any(f.get("value")==CANVAS for f in dashboard.findall(".//format[@attr='background-color']")))
+        chart=self.root.find("./worksheets/worksheet[@name='Channel Performance / Achievement']")
+        self.assertIsNotNone(chart)
+        color=chart.find(".//encoding[@attr='color']")
+        self.assertEqual({m.findtext("bucket").strip('"'):m.get("to") for m in color.findall("map")},STATUS)
+
+    def test_light_is_not_mutated(self):
+        light=ET.fromstring(build(self.frames,self.sources,FLAGS))
+        self.assertFalse(light.findall(".//zone[@type-v2='color']"))
+        self.assertFalse(any(f.get("value")==CANVAS for f in light.findall(".//format[@attr='background-color']")))
