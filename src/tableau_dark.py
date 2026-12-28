@@ -66,7 +66,6 @@ def style_format(style, element, attr, value, **kwargs):
 
 def control_style(style):
     for element in ("parameter-ctrl","parameter-ctrl-title","legend","legend-title"):
-        style_format(style,element,"font-color",TEXT)
         style_format(style,element,"color",TEXT)
         style_format(style,element,"font-size",10)
     for element in ("parameter-ctrl","legend"):
@@ -193,8 +192,10 @@ def install_source_colors(root,sheet,color,palette):
     local=dependency.find(f"column-instance[@name='{instance}']")
     require(local is not None,"Missing color field instance")
     if ds.find(f"column-instance[@name='{instance}']") is None:
-        layout=ds.find("layout")
-        at=list(ds).index(layout) if layout is not None else len(ds)
+        # Tableau 2026.3 requires datasource column instances immediately
+        # after the column definitions, before extract/layout/style.
+        at=max(i for i,child in enumerate(ds)
+               if child.tag in ("column","column-instance"))+1
         ds.insert(at,copy.deepcopy(local))
     style=ds.find("style")
     if style is None:
@@ -417,6 +418,18 @@ def build_dark(frames,sources,flags):
 def validate_dark(xml,frames):
     report=validate(xml,frames)
     root=ET.fromstring(xml)
+    require(not root.findall(".//format[@attr='font-color']"),
+            "Unsupported Tableau format attribute: font-color")
+    for ds in root.findall("./datasources/datasource"):
+        tags=[child.tag for child in ds]
+        instances=[i for i,tag in enumerate(tags) if tag=="column-instance"]
+        if instances:
+            require(max(i for i,tag in enumerate(tags) if tag=="column")<min(instances),
+                    "Datasource column instances must follow columns")
+            for tag in ("extract","layout","style"):
+                if tag in tags:
+                    require(max(instances)<tags.index(tag),
+                            "Datasource column instances must precede "+tag)
     for d in root.findall("./dashboards/dashboard"):
         for zones in (d.find("zones"),d.find("./devicelayouts/devicelayout/zones")):
             buttons=[z for z in zones.iter("zone") if z.find("button") is not None]

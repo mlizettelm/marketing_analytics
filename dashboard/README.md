@@ -284,3 +284,10 @@ categorical channel colors remain separate from strategic status colors.
 Filter and legend panels use the same dark surface as worksheet cards.
 Review the native dropdown interiors and actual rendered mark colors in
 Tableau Public, since the desktop client may override control styling.
+
+### Release 09.2 — Tableau 2026.3 compatibility correction
+
+Removed the unsupported `font-color` format attribute (retaining the
+accepted `color` attribute), and moved native datasource column-instance
+definitions ahead of extract and layout elements as required by Tableau's
+workbook schema. Regression checks cover both reported load errors.

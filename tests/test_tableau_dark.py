@@ -46,3 +46,13 @@ class DarkWorkbookTests(unittest.TestCase):
         self.assertTrue(any({m.findtext("bucket").strip('"'):m.get("to") for m in e.findall("map")} == STATUS for e in defaults))
         controls = self.root.findall("./style/style-rule[@element='parameter-ctrl']/format[@attr='background-color']")
         self.assertEqual([c.get("value") for c in controls], [PANEL])
+
+    def test_tableau_2026_schema_regressions(self):
+        self.assertFalse(self.root.findall(".//format[@attr='font-color']"))
+        for source in self.root.findall("./datasources/datasource"):
+            tags=[child.tag for child in source]
+            if "column-instance" in tags:
+                last=max(i for i,tag in enumerate(tags) if tag=="column-instance")
+                for tag in ("extract","layout","style"):
+                    if tag in tags:
+                        self.assertLess(last,tags.index(tag))
