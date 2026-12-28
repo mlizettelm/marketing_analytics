@@ -37,3 +37,12 @@ class DarkWorkbookTests(unittest.TestCase):
         light=ET.fromstring(build(self.frames,self.sources,FLAGS))
         self.assertFalse(light.findall(".//zone[@type-v2='color']"))
         self.assertFalse(any(f.get("value")==CANVAS for f in light.findall(".//format[@attr='background-color']")))
+
+    def test_traffic_light_and_control_defaults(self):
+        self.assertEqual(STATUS["On Target"], "#00C853")
+        self.assertEqual(STATUS["At Risk"], "#FFEB3B")
+        self.assertEqual(STATUS["Below Target"], "#FF3030")
+        defaults = self.root.findall("./datasources/datasource/style/style-rule/encoding[@attr='color']")
+        self.assertTrue(any({m.findtext("bucket").strip('"'):m.get("to") for m in e.findall("map")} == STATUS for e in defaults))
+        controls = self.root.findall("./style/style-rule[@element='parameter-ctrl']/format[@attr='background-color']")
+        self.assertEqual([c.get("value") for c in controls], [PANEL])

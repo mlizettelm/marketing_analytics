@@ -271,3 +271,16 @@ palette. Legends are native Tableau color legends bound to the actual
 encoded field, not manually painted swatches. Native color rendering,
 responsive layout, and control contrast still require an in-app review.
 All four native extracts, KPI definitions and business rules are retained.
+
+### Release 09.1 — Dark theme refinement
+
+The dark theme reserves explicit pixel heights for KPI cards, filter rows
+and short tables to avoid clipped labels in automatic desktop layouts.
+Operational detail views position short breakdown tables above the monthly
+trend and alongside the campaign chart. The traffic-light mapping is green
+for On Target, yellow for At Risk, red for Below Target and gray for Not
+Available. It is explicitly set at both datasource and worksheet level;
+categorical channel colors remain separate from strategic status colors.
+Filter and legend panels use the same dark surface as worksheet cards.
+Review the native dropdown interiors and actual rendered mark colors in
+Tableau Public, since the desktop client may override control styling.

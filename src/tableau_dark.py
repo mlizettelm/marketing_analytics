@@ -17,10 +17,10 @@ BORDER = "#344C66"
 TEXT = "#F0F5FA"
 MUTED = "#B7CADB"
 TEAL = "#64C8EB"
-STATUS = {"On Target": "#55D6A3", "At Risk": "#F6BB55",
-          "Below Target": "#FF7B82", "Not Available": "#A7B6C7"}
-CHANNEL = {"Programmatic": "#68C9F2", "Paid Search": "#F6BB55",
-           "Paid Social": "#C29BFF", "Organic": "#62D5B5"}
+STATUS = {"On Target": "#00C853", "At Risk": "#FFEB3B",
+          "Below Target": "#FF3030", "Not Available": "#A7B6C7"}
+CHANNEL = {"Programmatic": "#68C9F2", "Paid Search": "#FFA45B",
+           "Paid Social": "#C29BFF", "Organic": "#A6C7FF"}
 NAV_LABELS = {"Channel Segments & Trends": "Segments & Trends",
               "Paid Ads x Google Analytics": "Paid Ads × GA",
               "Search Engine Optimization": "SEO"}
@@ -42,9 +42,9 @@ CAPTIONS = {"source_name": "Source", "region_name": "Region",
             "Interactions_2024_millions": "Interact. (M)",
             "Attributed Sessions_2024_millions": "Sessions (M)",
             "Engaged Sessions_2024_millions": "Engaged (M)",
-            "Social Engagement Rate_2024": "Engagement %",
-            "Session Engagement Rate_2024": "Engagement %",
-            "Viewability Rate_2024": "Viewability %",
+            "Social Engagement Rate_2024": "Eng. rate",
+            "Session Engagement Rate_2024": "Eng. rate",
+            "Viewability Rate_2024": "View. rate",
             "Video Views_2024_millions": "Views (M)",
             "Cost per Session_2024": "Cost/session", "Clicks_yoy": "Clicks YoY",
             "CPM_2024": "CPM", "CPC_2024": "CPC", "CPE_2024": "CPE",
@@ -64,6 +64,15 @@ def style_format(style, element, attr, value, **kwargs):
     el(rule, "format", attr=attr, value=value, **kwargs)
 
 
+def control_style(style):
+    for element in ("parameter-ctrl","parameter-ctrl-title","legend","legend-title"):
+        style_format(style,element,"font-color",TEXT)
+        style_format(style,element,"color",TEXT)
+        style_format(style,element,"font-size",10)
+    for element in ("parameter-ctrl","legend"):
+        style_format(style,element,"background-color",PANEL)
+
+
 class DarkLayout(PublicLayout):
     def split(self, parent, rect, axis, weights, contents):
         flow = super().split(parent, rect, axis, weights, contents)
@@ -77,11 +86,10 @@ class DarkLayout(PublicLayout):
         return add
 
     def parameter(self, name):
-        # Keep native controls readable; white control interior is intentional.
         def add(parent, rect):
             z = self.node(parent, rect, type_v2="paramctrl", mode="compact",
                           param=self.builder.p(name))
-            zone_style(z, "#E5EDF5", BORDER, 3)
+            zone_style(z, PANEL, BORDER, 3)
         return add
 
     def text(self, label, fontsize=12, color=TEXT, bg=CANVAS, bold=False):
@@ -106,8 +114,7 @@ class DarkLayout(PublicLayout):
         def add(parent, rect):
             z = self.node(parent, rect, name=name, type_v2="color",
                           pane_specification_id=0, param=color, show_title="false", leg_item_layout="horz")
-            # Native legend/control text defaults to dark: use a light inset.
-            zone_style(z, "#E5EDF5", BORDER, 3)
+            zone_style(z, PANEL, BORDER, 3)
         return add
 
     def chart(self, name):
@@ -131,6 +138,21 @@ class DarkLayout(PublicLayout):
                 first = flow.findall("zone")[0]
                 first.set("fixed-size", str(first_pixels))
                 first.set("is-fixed", "true")
+            return flow
+        return add
+
+    def vertical(self, weights, contents, heights):
+        """Explicit pixel heights prevent Tableau's auto layout clipping cards."""
+        require(len(weights)==len(contents)==len(heights),"Invalid vertical layout")
+        def add(parent, rect):
+            flow=self.split(parent,rect,"vert",weights,contents)
+            for zone,height in zip(flow.findall("zone"),heights):
+                if height is None:
+                    zone.attrib.pop("fixed-size",None)
+                    zone.attrib.pop("is-fixed",None)
+                else:
+                    zone.set("fixed-size",str(height))
+                    zone.set("is-fixed","true")
             return flow
         return add
 
@@ -163,6 +185,34 @@ def attach_legend_dependencies(dash, sheets, marked):
                 dest.append(copy.deepcopy(item))
 
 
+def install_source_colors(root,sheet,color,palette):
+    """Native discrete defaults live in datasource/style with local field IDs."""
+    dsname,instance=color.get("column")[1:].split("].",1)
+    ds=root.find(f"./datasources/datasource[@name='{dsname}']")
+    dependency=sheet.find(f"./table/view/datasource-dependencies[@datasource='{dsname}']")
+    local=dependency.find(f"column-instance[@name='{instance}']")
+    require(local is not None,"Missing color field instance")
+    if ds.find(f"column-instance[@name='{instance}']") is None:
+        layout=ds.find("layout")
+        at=list(ds).index(layout) if layout is not None else len(ds)
+        ds.insert(at,copy.deepcopy(local))
+    style=ds.find("style")
+    if style is None:
+        style=ET.Element("style")
+        layout=ds.find("layout")
+        at=list(ds).index(layout)+1 if layout is not None else len(ds)
+        ds.insert(at,style)
+    rule=style.find("style-rule[@element='mark']")
+    if rule is None:
+        rule=el(style,"style-rule",element="mark")
+    encoding=rule.find(f"encoding[@attr='color'][@field='{instance}']")
+    if encoding is None:
+        encoding=el(rule,"encoding",attr="color",field=instance,type="palette")
+    encoding[:]=[]
+    for member,hue in palette.items():
+        txt(el(encoding,"map",to=hue),"bucket",literal(member))
+
+
 class DarkWorkbook(NativeWorkbook):
     def rebuild_dashboard(self, name):
         info = self.dash_info[name]
@@ -171,6 +221,7 @@ class DarkWorkbook(NativeWorkbook):
         dash.set("enable-sort-zone-taborder", "true")
         style = el(dash, "style")
         style_rule(style, "dashboard", background_color=CANVAS)
+        control_style(style)
         el(dash, "size", sizing_mode="automatic")
         el(el(dash, "datasources"), "datasource", name="Parameters")
         dep = el(dash, "datasource-dependencies", datasource="Parameters")
@@ -210,39 +261,52 @@ class DarkWorkbook(NativeWorkbook):
         title = l.text(name + "  ·  " + subtitle, fontsize=15, bold=True)
         filter_names = [p for p in (*PERIOD,"Channel",*OPERATIONAL) if p in params]
         controls = l.group("horz", [1]*len(filter_names), [l.parameter(p) for p in filter_names])
-        pieces, weights = [title, controls], [6, 7]
+        pieces, weights, heights = [title, controls], [6, 7], [44,52]
         if name == "Executive Summary":
             pieces.extend(l.group("horz",[1]*4,[l.sheet(s) for s in sheets[i:i+4]]) for i in (0,4))
             weights += [12,12]
+            heights += [106,106]
             trend_controls = l.group("horz",[2,3],[l.parameter("Trend Metric"),l.text("Trend values in millions",fontsize=10,color=MUTED)])
-            left = l.group("vert",[9,91],[trend_controls,l.chart(sheets[8])])
-            right = l.group("vert",[25,35,40],[l.sheet(s) for s in sheets[9:]])
-            pieces.append(l.balanced([43,57],[left,right],410))
+            left = l.vertical([9,91],[trend_controls,l.chart(sheets[8])],[48,None])
+            right = l.vertical([25,35,40],[l.sheet(s) for s in sheets[9:]],[122,None,None])
+            pieces.append(l.balanced([49,51],[left,right],520))
             weights += [63]
+            heights += [None]
         elif name == "Marketing Insights":
             pieces.append(l.group("horz",[1]*4,[l.sheet(s) for s in sheets[:4]]))
-            pieces.append(l.balanced([49,51],[l.chart(sheets[4]),l.sheet(sheets[5])],470))
+            pieces.append(l.balanced([53,47],[l.chart(sheets[4]),l.sheet(sheets[5])],530))
             pieces.append(l.sheet(sheets[6]))
             weights += [15,43,29]
+            heights += [112,230,None]
         elif name == "Channel Performance":
-            pieces.append(l.balanced([49,51],[l.chart(sheets[0]),l.sheet(sheets[1])],470))
+            pieces.append(l.balanced([53,47],[l.chart(sheets[0]),l.sheet(sheets[1])],530))
             pieces.append(l.sheet(sheets[2]))
             weights += [45,42]
+            heights += [290,None]
         elif name == "Channel Segments & Trends":
             pieces.append(l.group("horz",[1,1,2],[l.parameter("Trend Metric"),l.parameter("Segment"),l.text("Selected metric in millions",fontsize=10,color=MUTED)]))
             pieces.append(l.chart(sheets[0]))
             pieces.append(l.balanced([52,48],[l.sheet(sheets[2]),l.sheet(sheets[1])],455))
             weights += [7,42,38]
+            heights += [48,None,210]
         else:
             cards = sheets[:-3]
             pieces.append(l.group("horz",[1]*len(cards),[l.sheet(s) for s in cards]))
-            pieces.append(l.sheet(sheets[-3]))
-            # Table receives the first, deliberately wider area. This corrects
-            # the verified light workbook's tiny automatic table allocation.
-            pieces.append(l.balanced([52,48],[l.sheet(sheets[-2]),l.sheet(sheets[-1])],465))
-            weights += [17,27,43]
+            if name=="Programmatic":
+                pieces.append(l.sheet(sheets[-3]))
+                pieces.append(l.balanced([48,52],[l.sheet(sheets[-2]),l.sheet(sheets[-1])],485))
+                weights += [17,43,27]
+                heights += [112,None,200]
+            else:
+                # Put the short source/region table above the trend, next to
+                # a full-height campaign chart. No large empty table column.
+                table_height=215 if name=="Paid Ads x Google Analytics" else 145 if name=="Search Engine Optimization" else 132
+                left=l.vertical([35,65],[l.sheet(sheets[-2]),l.sheet(sheets[-3])],[table_height,None])
+                pieces.append(l.balanced([48,52],[left,l.sheet(sheets[-1])],510))
+                weights += [17,70]
+                heights += [112,None]
         frame = l.split(base, rect, "horz", [SIDEBAR_PERCENT,100-SIDEBAR_PERCENT],
-                        [sidebar,l.group("vert",weights,pieces)])
+                        [sidebar,l.vertical(weights,pieces,heights)])
         # Logical pixels on a normal desktop; 180px is <=20% at widths >=900px.
         # Normalized coordinates are 18%; the body absorbs remaining space.
         side = frame.findall("zone")[0]
@@ -267,6 +331,11 @@ class DarkWorkbook(NativeWorkbook):
         return ET.tostring(self.root,encoding="utf-8",xml_declaration=True)
 
     def restyle(self):
+        style=self.root.find("style")
+        if style is None:
+            style=ET.Element("style")
+            self.root.insert(list(self.root).index(self.root.find("datasources")),style)
+        control_style(style)
         # Change display captions and impressions scale only, never original KPIs.
         changes={}
         for source in self.sources.values():
@@ -305,6 +374,7 @@ class DarkWorkbook(NativeWorkbook):
                     r.text += " (B)"
             table = sheet.find("table")
             style = table.find("style")
+            control_style(style)
             for element in ("table","pane","header","worksheet"):
                 style_format(style,element,"background-color",PANEL)
             for element in ("worksheet","cell","header","axis","label"):
@@ -321,10 +391,14 @@ class DarkWorkbook(NativeWorkbook):
                 # Native worksheet styles use the fully qualified field and a
                 # named built-in palette together with explicit member colors.
                 encoding.set("field",color.get("column"))
-                encoding.set("palette","superfishel_stone_10_0")
+                # Do not specify a built-in palette that could replace the
+                # explicit colors. The same mapping is installed as a native
+                # datasource default below.
+                encoding.attrib.pop("palette",None)
                 encoding[:]=[]
                 for label,hue in palette.items():
                     txt(el(encoding,"map",to=hue),"bucket",literal(label))
+                install_source_colors(self.root,sheet,color,palette)
             for pane in table.findall("./panes/pane"):
                 ps=pane.find("style")
                 mark=pane.find("mark").get("class")
@@ -352,6 +426,13 @@ def validate_dark(xml,frames):
                 sheet=root.find(f"./worksheets/worksheet[@name='{legend.get('name')}']")
                 require(legend.get("param")==sheet.find(".//encodings/color").get("column"),
                         "Legend does not match actual color field")
+            for control in zones.findall(".//zone[@type-v2='paramctrl']")+zones.findall(".//zone[@type-v2='color']"):
+                require(control.find("./zone-style/format[@attr='background-color']").get("value")==PANEL,
+                        "Filter or legend panel is not dark")
+            for flow in zones.findall(".//zone[@type-v2='layout-flow']"):
+                children=flow.findall("zone")
+                if any(" / KPI " in z.get("name","") for z in children):
+                    require(int(flow.get("fixed-size","0"))>=106,"KPI card row lacks reserved height")
     for sheet in root.findall("./worksheets/worksheet"):
         color=sheet.find(".//encodings/color")
         if color is None:
@@ -361,5 +442,10 @@ def validate_dark(xml,frames):
         require(encoding.get("field")==color.get("column"),"Incorrect color mapping field")
         require({m.findtext("bucket").strip('"'):m.get("to") for m in encoding.findall("map")}==expected,
                 "Color mapping mismatch")
+        dsname,instance=color.get("column")[1:].split("].",1)
+        ds=root.find(f"./datasources/datasource[@name='{dsname}']")
+        default=ds.find(f"./style/style-rule/encoding[@field='{instance}']")
+        require(default is not None and {m.findtext("bucket").strip('"'):m.get("to") for m in default.findall("map")}==expected,
+                "Native datasource default color mapping mismatch")
     report.update(theme="dark",sidebar_percent=SIDEBAR_PERCENT,native_legends=True)
     return report
