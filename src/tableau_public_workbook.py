@@ -88,15 +88,27 @@ def attach_sources(builder, native_sources, flags):
         native=copy.deepcopy(native_sources[key])
         raw={c.get("name"):c for c in native.findall("column")}
         ext=native.find("extract")
-        for field,node in old.fields.items():
+        numeric_text = {}
+        for field,node in list(old.fields.items()):
             if node.find("calculation") is not None:
                 node=copy.deepcopy(node)
                 native.insert(list(native).index(ext),node)
             else:
                 existing=raw.get(node.get("name"))
                 require(existing is not None,f"Missing native column: {DATASETS[key]} / {field}")
-                # Retain actual native datatype and source metadata; use the
-                # intended analytical dimension/measure roles and formatting.
+                # Hyper may infer sparsely populated numeric CSV fields as
+                # text. Never pretend that the physical text column is numeric.
+                # Preserve it and add a typed calculation instead.
+                if existing.get("datatype")=="string" and node.get("datatype") in ("integer","real"):
+                    numeric_text[field]=(node,existing)
+                    existing.set("role","dimension")
+                    existing.set("type","nominal")
+                    existing.set("caption",node.get("caption")+" (source text)")
+                    existing.attrib.pop("default-format",None)
+                    old.fields[field]=existing
+                    continue
+                require(existing.get("datatype") == node.get("datatype"),
+                        f"Unexpected native datatype: {DATASETS[key]} / {field}")
                 existing.set("role",node.get("role"))
                 existing.set("type",node.get("type"))
                 if node.get("default-format"):
@@ -106,6 +118,25 @@ def attach_sources(builder, native_sources, flags):
         old.ds=native
         old.n=native.get("name")
         old.caption=native.get("caption")
+        # Use FLOAT rather than INT to avoid 32-bit overflow in numeric text.
+        # The source strings contain unformatted numbers; missing or invalid
+        # strings stay null, rather than being silently replaced with zero.
+        replacements = {}
+        for field,(expected,existing) in numeric_text.items():
+            alias="__native_text_"+field
+            old.fields[alias]=existing
+            old.aggregate[alias]=False
+            derived(old,field,expected.get("caption"),f"FLOAT({existing.get('name')})",
+                    typ="real",dim=expected.get("role")=="dimension",
+                    fmt=expected.get("default-format"))
+            replacements[existing.get("name")]=old.q(field)
+        proxy_names=set(replacements.values())
+        for col in native.findall("column"):
+            calc=col.find("calculation")
+            if calc is None or col.get("name") in proxy_names:
+                continue
+            formula=calc.get("formula","")
+            calc.set("formula",re.sub(r"\[[^\]]+\]",lambda m: replacements.get(m.group(),m.group()),formula))
     builder.param_ds.set("version",VERSION)
     builder.root.find("datasources")[:]=[builder.param_ds]+[builder.sources[k].ds for k in DATASETS]
     builder.root.set("version",VERSION)
@@ -386,6 +417,9 @@ def validate(xml,frames):
                 f"Missing enabled native extract: {key}")
         columns=[m.findtext("remote-name") for m in conn.findall("./metadata-records/metadata-record")]
         require(len(columns)==len(frames[key].columns) and set(columns)==set(frames[key].columns),f"Native schema mismatch: {key}")
+        require(not any(c.get("datatype")=="string" and c.get("role")=="measure"
+                        and c.get("type")=="quantitative" for c in source.findall("column")),
+                f"Text field declared as numeric measure: {key}")
         raw={c.get("name") for c in source.findall("column")}
         for formula in source.findall("column/calculation"):
             for ref in re.findall(r"\[[^\]]+\]",formula.get("formula","")):

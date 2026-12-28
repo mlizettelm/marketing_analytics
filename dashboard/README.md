@@ -237,3 +237,14 @@ Save the final workbook in Tableau before publishing. Use a private
 browser window to check the shared Tableau Public link without logging in.
 Only publish if the assessment instructions permit public disclosure.
 The project uses synthetic data rather than real customer records.
+
+### Sparse numeric fields inferred as text
+
+Tableau Public may infer sparse social metrics (likes, comments, shares,
+interactions, paid social interactions, and paid social spend cents) as text
+when it imports CSV. The native workbook generator preserves the physical
+text fields as nominal dimensions, creates numeric FLOAT conversions, and
+routes the KPI formulas through those measures. Null values are preserved.
+This avoids treating text fields as quantitative measures without altering
+the original extracts. Rebuild the workbook with the same reference package
+after updating the code; no data regeneration is needed.

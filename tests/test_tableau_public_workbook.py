@@ -45,6 +45,42 @@ class PublicWorkbookTests(unittest.TestCase):
                 self.assertEqual({c.get("caption") for c in deps.findall("column")},
                                  {"Start Month", "End Month"})
 
+    def test_native_text_numeric_casts(self):
+        # Reproduce Tableau Public's actual CSV type inference for sparse
+        # social metrics: physical text, logical numeric measure.
+        fields = ("shares", "paid_social_spend_cents", "paid_social_interactions",
+                  "likes", "interactions", "comments")
+        source = self.sources["actual"]
+        for field in fields:
+            col = source.find(f"column[@name='[{field}]']")
+            col.set("datatype", "string")
+            col.set("role", "dimension")
+            col.set("type", "nominal")
+            for rec in source.findall(".//metadata-record"):
+                if rec.findtext("remote-name") == field:
+                    rec.find("local-type").text = "string"
+        xml = build(self.frames, self.sources, FLAGS)
+        validate(xml, self.frames)
+        root = ET.fromstring(xml)
+        actual = root.find(f"./datasources/datasource[@name='{source.get('name')}']")
+        for field in fields:
+            raw = actual.find(f"column[@name='[{field}]']")
+            self.assertEqual((raw.get("datatype"), raw.get("role")), ("string", "dimension"))
+            proxies = [c for c in actual.findall("column")
+                       if c.find("calculation") is not None
+                       and c.find("calculation").get("formula") == f"FLOAT([{field}])"]
+            self.assertEqual(len(proxies), 1)
+            proxy = proxies[0]
+            self.assertEqual((proxy.get("datatype"), proxy.get("role")), ("real", "measure"))
+            for c in actual.findall("column"):
+                calc = c.find("calculation")
+                if calc is not None and c is not proxy:
+                    self.assertNotIn(f"[{field}]", calc.get("formula"))
+            # Worksheet dependencies must include both the raw field and proxy.
+            for dep in root.findall(".//datasource-dependencies"):
+                if dep.find(f"column[@name='{proxy.get('name')}']") is not None:
+                    self.assertIsNotNone(dep.find(f"column[@name='[{field}]']"))
+
     def test_native_references_and_missing_source(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "reference.twbx"
