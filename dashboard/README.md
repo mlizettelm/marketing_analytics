@@ -185,3 +185,55 @@ https://help.tableau.com/current/pro/desktop/en-us/save_savework_packagedworkboo
 
 Tableau Public local-workbook and publishing visibility reference:
 https://help.tableau.com/current/pro/desktop/en-us/publish_workbooks_tableaupublic.htm
+
+## Release 08 — Tableau Public
+
+This is the preferred submission workflow. It supersedes the fixed-size
+CSV draft and the three compatibility probes. Tableau Public 2026.3.3 on
+Apple Silicon saves native reference workbooks with document version 18.1
+and requires an extract for every connected source.
+
+### Prepare native sources (one time)
+
+Use the already successfully opened native extract test workbook
+(`VERTEX_Test_Extract.twbx`) in Tableau Public. Add the three remaining
+text-file data sources using the CSVs in `data/tableau/`. Create a worksheet
+with a field from each source and ensure each uses an Extract rather than Live.
+Keep the original monthly marketing extract. Save a **new** packaged workbook
+as `dashboard/VERTEX_All_Extracts.twbx`. It must contain all four distinct sources:
+
+- `marketing_actual_monthly.csv`
+- `strategy_channel_period.csv`
+- `strategy_marketing_period.csv`
+- `campaign_diagnostics_2024.csv`
+
+Alternatively supply several native TWBX references, each containing a
+different subset of sources. The schema must match the CSV/Parquet marts
+from the same run of notebook 06. Do not regenerate those marts between
+creating the extracts and building the dashboard.
+
+### Generate and review the submission workbook
+
+Run this after notebook 06 (no need to run the older notebook 07):
+
+```bash
+python -m src.tableau_public_workbook dashboard/VERTEX_All_Extracts.twbx
+```
+
+Or run notebook 08. Multiple inputs can be specified on the command line.
+The generator preserves native extract bytes and metadata, checks source
+schemas, adds calculations and builds the ten automatic-sized dashboards.
+Open `dashboard/VERTEX_Sports_Marketing_Analytics.twbx` in Tableau Public.
+The JSON validation report includes expected full-year KPIs, source row
+counts and extract hashes. The fields `hyper_rows_verified` and
+`native_render_verified` remain false until independently checked;
+Python's structural validation cannot certify Tableau rendering or extract
+freshness.
+
+The dashboard is designed for laptop/desktop viewing. Check each view,
+navigation button, filter, strategic score, and compact-unit label.
+Do not publish the compatibility test workbook or the initial CSV draft.
+Save the final workbook in Tableau before publishing. Use a private
+browser window to check the shared Tableau Public link without logging in.
+Only publish if the assessment instructions permit public disclosure.
+The project uses synthetic data rather than real customer records.
